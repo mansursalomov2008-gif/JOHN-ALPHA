@@ -1,12 +1,23 @@
-"""FastAPI application entry point for JOHN ALPHA."""
+"""Точка входа API платформы JOHN ALPHA."""
 from datetime import UTC, datetime
 from typing import Literal
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field, StringConstraints
+from typing_extensions import Annotated
+
 from john_alpha.market_data.router import router as market_data_router
 
-app = FastAPI(title="JOHN ALPHA API", description="Global macro research and risk-management API. No trading signals or order execution are provided by this initial service.", version="0.1.0")
+app = FastAPI(
+    title="JOHN ALPHA — API макроаналитической платформы",
+    description=(
+        "API исследовательской и риск-аналитической платформы. "
+        "Торговые сигналы и исполнение ордеров не предоставляются."
+    ),
+    version="0.1.0",
+)
 app.include_router(market_data_router)
+
 
 class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
@@ -14,12 +25,51 @@ class HealthResponse(BaseModel):
     version: str = "0.1.0"
     timestamp_utc: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
-@app.get("/health", response_model=HealthResponse, tags=["system"])
+
+class JarvisStatusResponse(BaseModel):
+    assistant: str = "JARVIS"
+    status: Literal["not_configured"] = "not_configured"
+    model_connected: bool = False
+    message: str = (
+        "Интерфейс Jarvis подготовлен. Модель искусственного интеллекта "
+        "ещё не подключена; аналитические ответы пока недоступны."
+    )
+
+
+class JarvisChatRequest(BaseModel):
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+
+
+@app.get("/health", response_model=HealthResponse, tags=["Система"])
 async def health_check() -> HealthResponse:
-    """Report whether the API process is responding."""
+    """Проверить доступность API."""
     return HealthResponse()
 
-@app.get("/", tags=["system"])
+
+@app.get("/api/jarvis/status", response_model=JarvisStatusResponse, tags=["Jarvis"])
+async def jarvis_status() -> JarvisStatusResponse:
+    """Показать фактическое состояние подключения ИИ-помощника."""
+    return JarvisStatusResponse()
+
+
+@app.post("/api/jarvis/chat", tags=["Jarvis"])
+async def jarvis_chat(request: JarvisChatRequest) -> None:
+    """Не имитировать ответ ИИ, пока провайдер модели не настроен."""
+    del request
+    raise HTTPException(
+        status_code=503,
+        detail=(
+            "Jarvis пока не подключён к модели ИИ. "
+            "Запрос не анализировался; настройте провайдера модели."
+        ),
+    )
+
+
+@app.get("/", tags=["Система"])
 async def root() -> dict[str, str]:
-    """Return API identity and documentation location."""
-    return {"name": "JOHN ALPHA API", "status": "initial-foundation", "docs": "/docs"}
+    """Вернуть название API и путь к документации."""
+    return {
+        "name": "JOHN ALPHA API",
+        "status": "initial-foundation",
+        "docs": "/docs",
+    }
