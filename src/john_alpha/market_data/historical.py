@@ -61,9 +61,13 @@ def read_ohlcv_csv(source: str | Path | TextIO) -> list[Candle]:
             raise HistoricalDataError("CSV must contain timestamp,open,high,low,close,volume")
         result: list[Candle] = []
         for row_number, row in enumerate(reader, start=2):
+            raw_timestamp = (row["timestamp"] or "").strip()
             try:
-                timestamp = datetime.fromisoformat((row["timestamp"] or "").replace("Z", "+00:00"))
-            except (TypeError, ValueError) as exc:
+                if raw_timestamp.isdigit():
+                    timestamp = datetime.fromtimestamp(int(raw_timestamp) / 1000, tz=UTC)
+                else:
+                    timestamp = datetime.fromisoformat(raw_timestamp.replace("Z", "+00:00"))
+            except (TypeError, ValueError, OverflowError, OSError) as exc:
                 raise HistoricalDataError(f"invalid timestamp at CSV row {row_number}") from exc
             result.append(Candle(timestamp, _decimal(row["open"], "open", row_number),
                 _decimal(row["high"], "high", row_number), _decimal(row["low"], "low", row_number),
