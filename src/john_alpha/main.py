@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from typing_extensions import Annotated
 
 from john_alpha.market_data.router import router as market_data_router
+from john_alpha.risk import PositionRiskRequest, PositionRiskResult, calculate_position_risk
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -38,6 +39,12 @@ class JarvisStatusResponse(BaseModel):
 
 class JarvisChatRequest(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+
+
+@app.post("/api/risk/position-size", response_model=PositionRiskResult, tags=["Управление риском"])
+async def position_size(request: PositionRiskRequest) -> PositionRiskResult:
+    """Calculate position size from equity, risk, entry, stop and contract value."""
+    return calculate_position_risk(request)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["Система"])
