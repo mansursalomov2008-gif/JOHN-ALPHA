@@ -47,7 +47,23 @@
   </article>
  </section>
 
- <section class="card jarvis" id="jarvis-panel" aria-labelledby="jarvis-title">
+ <section class="card" id="risk-calculator" style="margin-top:18px">
+<h2>КАЛЬКУЛЯТОР РИСКА И РАЗМЕРА ПОЗИЦИИ</h2>
+<p class="muted">Расчёт размера позиции по заданному риску. Не является торговым сигналом.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin-top:12px">
+<label>Капитал<input id="risk-equity" type="number" value="50000" min="0.01" step="any"></label>
+<label>Риск, %<input id="risk-percent" type="number" value="0.5" min="0.01" max="5" step="0.01"></label>
+<label>Вход<input id="risk-entry" type="number" value="1.1000" min="0.000001" step="any"></label>
+<label>Stop Loss<input id="risk-stop" type="number" value="1.0950" min="0.000001" step="any"></label>
+<label>Take Profit<input id="risk-target" type="number" value="1.1100" min="0.000001" step="any"></label>
+<label>Стоимость движения 1.0 на 1 лот<input id="risk-contract" type="number" value="100000" min="0.000001" step="any"></label>
+<label>Направление<select id="risk-direction"><option value="buy">BUY</option><option value="sell">SELL</option></select></label>
+</div>
+<button id="risk-calculate" type="button" style="margin-top:12px;background:#16476a;border:1px solid #28658f;border-radius:7px;padding:10px 18px;cursor:pointer">Рассчитать риск</button>
+<div id="risk-result" class="jarvis-log" role="status" aria-live="polite">Введи параметры и нажми «Рассчитать риск».</div>
+<p class="jarvis-note">Стоимость контракта проверь по спецификации брокера и валюте счёта. Комиссии, спред, свопы, проскальзывание и гэпы не включены.</p>
+</section>
+\n<section class="card jarvis" id="jarvis-panel" aria-labelledby="jarvis-title">
   <div class="jarvis-head">
    <div class="jarvis-brand"><div class="jarvis-mark">J</div><div><h2 id="jarvis-title" style="margin:0">JARVIS · ИНТЕЛЛЕКТУАЛЬНЫЙ ПОМОЩНИК</h2><div class="muted">Макроэкономика · Рынки · Аналитика · Управление риском</div></div></div>
    <span class="jarvis-status" id="jarvis-status">● ПРОВЕРКА ПОДКЛЮЧЕНИЯ</span>
@@ -63,6 +79,15 @@
  </section>
 \n <p class="notice">Демонстрационный интерфейс: котировки и торговые сигналы не отображаются до подключения и проверки источников.</p>
  <footer class="footer"><span>Сохранение капитала — приоритет. Нет проверенных данных — нет сигнала.</span><span>JOHN ALPHA · Версия 0.1.0</span></footer>
-</main>\n<script>\n(async function(){\n const status=document.getElementById("jarvis-status");\n const note=document.getElementById("jarvis-note");\n const input=document.getElementById("jarvis-input");\n const send=document.getElementById("jarvis-send");\n const log=document.getElementById("jarvis-log");\n const form=document.getElementById("jarvis-form");\n function addMessage(text,kind){const item=document.createElement("div");item.className="jarvis-message "+kind;item.textContent=text;log.appendChild(item);log.scrollTop=log.scrollHeight;}\n try{const response=await fetch("/api/jarvis/status");if(!response.ok)throw new Error("API недоступен");const data=await response.json();status.textContent=data.model_connected?"● ИИ-ПОДКЛЮЧЁН":"● МОДЕЛЬ ИИ НЕ ПОДКЛЮЧЕНА";note.textContent=data.message;input.disabled=!data.model_connected;send.disabled=!data.model_connected;}catch(error){status.textContent="● НЕТ СВЯЗИ С API";note.textContent="Интерфейс Jarvis доступен, но API не отвечает. Проверь запуск серверной части JOHN ALPHA.";}\n form.addEventListener("submit",async function(event){event.preventDefault();const message=input.value.trim();if(!message)return;addMessage(message,"user");input.value="";send.disabled=true;try{const response=await fetch("/api/jarvis/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});const data=await response.json();if(!response.ok)throw new Error(data.detail||"Запрос не выполнен");addMessage(data.answer||"Ответ получен без текста.","system");}catch(error){addMessage(error.message,"system");}finally{send.disabled=input.disabled;}});\n const tabs=document.querySelectorAll(".tabs button");tabs.forEach(function(tab){tab.addEventListener("click",function(){tabs.forEach(function(item){item.classList.remove("selected");});tab.classList.add("selected");});});\n})();\n</script>
+</main>\n<script>\n(async function(){\n const status=document.getElementById("jarvis-status");\n const note=document.getElementById("jarvis-note");\n const input=document.getElementById("jarvis-input");\n const send=document.getElementById("jarvis-send");\n const log=document.getElementById("jarvis-log");\n const form=document.getElementById("jarvis-form");\n function addMessage(text,kind){const item=document.createElement("div");item.className="jarvis-message "+kind;item.textContent=text;log.appendChild(item);log.scrollTop=log.scrollHeight;}\n try{const response=await fetch("/api/jarvis/status");if(!response.ok)throw new Error("API недоступен");const data=await response.json();status.textContent=data.model_connected?"● ИИ-ПОДКЛЮЧЁН":"● МОДЕЛЬ ИИ НЕ ПОДКЛЮЧЕНА";note.textContent=data.message;input.disabled=!data.model_connected;send.disabled=!data.model_connected;}catch(error){status.textContent="● НЕТ СВЯЗИ С API";note.textContent="Интерфейс Jarvis доступен, но API не отвечает. Проверь запуск серверной части JOHN ALPHA.";}\n form.addEventListener("submit",async function(event){event.preventDefault();const message=input.value.trim();if(!message)return;addMessage(message,"user");input.value="";send.disabled=true;try{const response=await fetch("/api/jarvis/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});const data=await response.json();if(!response.ok)throw new Error(data.detail||"Запрос не выполнен");addMessage(data.answer||"Ответ получен без текста.","system");}catch(error){addMessage(error.message,"system");}finally{send.disabled=input.disabled;}});\nconst riskButton=document.getElementById("risk-calculate");
+riskButton.addEventListener("click",async function(){
+ const value=id=>document.getElementById(id).value;
+ const payload={account_equity:value("risk-equity"),risk_percent:value("risk-percent"),entry_price:value("risk-entry"),stop_loss:value("risk-stop"),take_profit:value("risk-target"),contract_value_per_price_unit:value("risk-contract"),direction:value("risk-direction")};
+ const output=document.getElementById("risk-result");riskButton.disabled=true;output.textContent="Выполняется расчёт…";
+ try{const response=await fetch("/api/risk/position-size",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(Array.isArray(data.detail)?data.detail.map(x=>x.msg).join("; "):data.detail);
+ output.textContent="Риск: "+Number(data.risk_amount).toFixed(2)+"\nРазмер позиции: "+Number(data.position_units).toFixed(4)+" лота/единицы контракта\nПотенциальный убыток: "+Number(data.potential_loss).toFixed(2)+"\nПотенциальная прибыль: "+Number(data.potential_profit).toFixed(2)+"\nRisk/Reward: 1:"+Number(data.risk_reward_ratio).toFixed(2)+"\n\n"+data.assumptions.join("\n");
+ }catch(error){output.textContent="Ошибка расчёта: "+error.message;}finally{riskButton.disabled=false;}
+});
+\n const tabs=document.querySelectorAll(".tabs button");tabs.forEach(function(tab){tab.addEventListener("click",function(){tabs.forEach(function(item){item.classList.remove("selected");});tab.classList.add("selected");});});\n})();\n</script>
 </div>
 </body></html>
