@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: john-alpha-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: john_alpha
+      POSTGRES_USER: john_alpha
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local environment}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - john_alpha_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U john_alpha -d john_alpha"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  john_alpha_pgdata:
