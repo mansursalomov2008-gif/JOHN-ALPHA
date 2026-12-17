@@ -90,8 +90,8 @@ def test_position_risk_api_returns_transparent_calculation() -> None:
 
     assert response.status_code == 200
     body = response.json()
-    assert body["risk_amount"] == "250"
-    assert body["risk_reward_ratio"] == "2"
+    assert Decimal(body["risk_amount"]) == Decimal("250")
+    assert Decimal(body["risk_reward_ratio"]) == Decimal("2")
     assert "не учитывает комиссию" in body["assumptions"][0]
 
 
