@@ -63,6 +63,23 @@
 <div id="risk-result" class="jarvis-log" role="status" aria-live="polite">Введи параметры и нажми «Рассчитать риск».</div>
 <p class="jarvis-note">Стоимость контракта проверь по спецификации брокера и валюте счёта. Комиссии, спред, свопы, проскальзывание и гэпы не включены.</p>
 </section>
+\n
+<section class="card" id="drawdown-guard" style="margin-top:18px">
+ <h2>КОНТРОЛЬ ПРОСАДКИ И ЛИМИТОВ СЧЁТА</h2>
+ <p class="muted">Проверка дневного убытка, общего убытка и просадки от максимума капитала. Лимиты настраиваются вручную.</p>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin-top:12px">
+  <label>Текущий equity<input id="guard-current" type="number" value="49800" min="0.01" step="any"></label>
+  <label>Equity в начале дня<input id="guard-day-start" type="number" value="50000" min="0.01" step="any"></label>
+  <label>Начальный баланс<input id="guard-initial" type="number" value="50000" min="0.01" step="any"></label>
+  <label>Максимум equity<input id="guard-high-water" type="number" value="50500" min="0.01" step="any"></label>
+  <label>Дневной лимит, %<input id="guard-daily-limit" type="number" value="5" min="0.01" max="100" step="any"></label>
+  <label>Общий лимит, %<input id="guard-total-limit" type="number" value="10" min="0.01" max="100" step="any"></label>
+  <label>Лимит от максимума, %<input id="guard-trailing-limit" type="number" value="10" min="0.01" max="100" step="any"></label>
+ </div>
+ <button id="guard-check" type="button" style="margin-top:12px;background:#16476a;border:1px solid #28658f;border-radius:7px;padding:10px 18px;cursor:pointer">Проверить лимиты</button>
+ <div id="guard-result" class="jarvis-log" role="status" aria-live="polite">Введи актуальные значения счёта и нажми «Проверить лимиты».</div>
+ <p class="jarvis-note">Это предупреждающий модуль, а не блокировка MT5. Проверь правила своей проп-фирмы, часовой пояс и метод расчёта просадки. Автоматического подключения к счёту пока нет.</p>
+</section>
 \n<section class="card jarvis" id="jarvis-panel" aria-labelledby="jarvis-title">
   <div class="jarvis-head">
    <div class="jarvis-brand"><div class="jarvis-mark">J</div><div><h2 id="jarvis-title" style="margin:0">JARVIS · ИНТЕЛЛЕКТУАЛЬНЫЙ ПОМОЩНИК</h2><div class="muted">Макроэкономика · Рынки · Аналитика · Управление риском</div></div></div>
@@ -87,6 +104,17 @@ riskButton.addEventListener("click",async function(){
  try{const response=await fetch("/api/risk/position-size",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(Array.isArray(data.detail)?data.detail.map(x=>x.msg).join("; "):data.detail);
  output.textContent="Риск: "+Number(data.risk_amount).toFixed(2)+"\nРазмер позиции: "+Number(data.position_units).toFixed(4)+" лота/единицы контракта\nПотенциальный убыток: "+Number(data.potential_loss).toFixed(2)+"\nПотенциальная прибыль: "+Number(data.potential_profit).toFixed(2)+"\nRisk/Reward: 1:"+Number(data.risk_reward_ratio).toFixed(2)+"\n\n"+data.assumptions.join("\n");
  }catch(error){output.textContent="Ошибка расчёта: "+error.message;}finally{riskButton.disabled=false;}
+});
+\n 
+const guardButton=document.getElementById("guard-check");
+guardButton.addEventListener("click",async function(){
+ const value=id=>document.getElementById(id).value;
+ const payload={current_equity:value("guard-current"),day_start_equity:value("guard-day-start"),initial_balance:value("guard-initial"),high_water_mark:value("guard-high-water"),max_daily_loss_percent:value("guard-daily-limit"),max_total_loss_percent:value("guard-total-limit"),max_trailing_drawdown_percent:value("guard-trailing-limit")};
+ const output=document.getElementById("guard-result");guardButton.disabled=true;output.textContent="Проверка лимитов…";
+ try{const response=await fetch("/api/risk/drawdown-guard",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(Array.isArray(data.detail)?data.detail.map(x=>x.msg).join("; "):data.detail);
+ const fmt=value=>Number(value).toFixed(2);
+ output.textContent=(data.status==="TRADING_ALLOWED"?"СТАТУС: ТОРГОВЛЯ РАЗРЕШЕНА":"СТАТУС: ТОРГОВЛЯ ЗАБЛОКИРОВАНА ПО ЛИМИТАМ")+"\nДневной убыток: "+fmt(data.daily_loss_amount)+" ("+fmt(data.daily_loss_percent)+"%)\nОбщий убыток: "+fmt(data.total_loss_amount)+" ("+fmt(data.total_loss_percent)+"%)\nПросадка от максимума: "+fmt(data.trailing_drawdown_amount)+" ("+fmt(data.trailing_drawdown_percent)+"%)\n\n"+data.warnings.join("\n");
+ }catch(error){output.textContent="Ошибка проверки: "+error.message;}finally{guardButton.disabled=false;}
 });
 \n const tabs=document.querySelectorAll(".tabs button");tabs.forEach(function(tab){tab.addEventListener("click",function(){tabs.forEach(function(item){item.classList.remove("selected");});tab.classList.add("selected");});});\n})();\n</script>
 </div>
