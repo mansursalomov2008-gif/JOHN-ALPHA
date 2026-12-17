@@ -1,38 +1,41 @@
-# JOHN ALPHA — Market Data Policy
+# JOHN ALPHA — Политика рыночных данных
 
-## Source architecture
+## Архитектура источников
 
-- **EUR/USD:** provider selection remains pending validation. Validate bid/ask, timestamps, symbol mapping, M15 availability, historical depth and usage rights before activation.
-- **US10Y:** FRED series **DGS10** is the initial macro-series candidate. A free FRED API key is required for API access. DGS10 is a Treasury yield series, not DXY.
-- **Fed / US macro:** use official Federal Reserve releases and FRED series, preserving observation dates separately from release timestamps.
-- **ECB / Europe:** the ECB Data Portal SDMX 2.1 adapter is implemented for explicit flow/series-key CSV retrieval. A real series request and coverage audit are still required before activation.
-- **DXY:** require a dedicated authorized DXY source. Do not substitute a broad trade-weighted dollar index without explicit labelling and approval.
-- **Storage:** PostgreSQL stores macro observations with source, retrieval time and FRED vintage metadata. ECB persistence mapping is a separate pending task.
+- **EUR/USD:** поставщик ещё не выбран и не сертифицирован. До активации проверяются bid/ask, временные метки, M15, глубина истории, пропуски и права использования.
+- **US10Y:** FRED DGS10 — ежедневная доходность 10-летних казначейских бумаг США. Это не DXY.
+- **Макроэкономика США:** FRED и официальные публикации Федеральной резервной системы.
+- **Еврозона:** ECB Data Portal SDMX 2.1.
+- **DXY:** нужен отдельный разрешённый источник. Широкий торгово-взвешенный индекс доллара нельзя выдавать за DXY.
+- **Хранилище:** PostgreSQL; наблюдения сохраняют источник, время загрузки и версионность.
 
-## FRED connector
+## FRED
 
-`FredClient` reads `FRED_API_KEY`, retrieves ascending observations with pagination, and preserves observation date plus FRED real-time start/end dates. Missing values (`.`) are represented as `None`, never zero. FRED real-time metadata is not an exact intraday release timestamp; do not invent one.
+`FredClient` читает `FRED_API_KEY`, получает наблюдения по возрастанию дат с пагинацией и сохраняет дату наблюдения вместе с real-time start/end. Пропуск `.` преобразуется в `None`, а не в ноль. Real-time метаданные FRED не являются точным временем публикации внутри дня.
 
-## ECB connector
+## ECB
 
-`ECBClient` uses the official ECB Data Portal SDMX 2.1 REST endpoint and requests CSV for an explicit dataflow and series key. It preserves the time-period string and series dimensions, and represents missing observations as `None`. Frequency-specific periods (daily, monthly, quarterly) are not coerced into dates without an explicit frequency-aware mapping. The client is not yet a live-certified provider. <https://data.ecb.europa.eu/help/api/data>
+`ECBClient` обращается к официальному ECB Data Portal SDMX 2.1 и получает CSV по явно заданным dataflow и series key. Сохраняются исходный период и измерения ряда; пропуски сохраняются как `None`. Частота ряда не теряется при приведении к дате: дневные, месячные и квартальные периоды хранятся в текстовом поле period.
 
-## PostgreSQL persistence
+## PostgreSQL и загрузка
 
-`PostgresMacroRepository` uses `DATABASE_URL`, creates `macro_observations` idempotently, and upserts by series, observation date, vintage start and source. This currently maps FRED date-based observations; ECB frequency-aware storage mapping remains to be implemented. `retrieved_at` records ingestion time.
+- `PostgresMacroRepository.initialize()` создаёт таблицы `macro_observations` и `ecb_observations`.
+- `upsert_many()` сохраняет FRED-версии по series/date/vintage/source.
+- `upsert_ecb_many()` сохраняет ECB-периоды и dimensions JSONB.
+- `ingest_fred_series(...)` загружает FRED в PostgreSQL.
+- `ingest_ecb_series(...)` загружает ECB в PostgreSQL.
+- `GET /market-data/storage/status` проверяет соединение без раскрытия реквизитов.
 
-## Quality controls
+Секреты задаются через переменные окружения `FRED_API_KEY` и `DATABASE_URL`. Нельзя коммитить реальные ключи и пароли.
 
-Normalized quote timestamps must be timezone-aware and converted to UTC. Prices must be positive, ask must be greater than or equal to bid, symbol/source must be non-empty, and quote timestamps cannot be in the future relative to retrieval. Freshness uses an explicit caller-defined threshold. Source, retrieval time and observation time remain traceable.
+## Требование 10-летней истории
 
-## Ten-year history requirement
+10 лет — целевое требование, а не подтверждённое покрытие. Для каждого ряда нужно проверить фактическую дату начала, пропуски, частоту, пересмотры, часовой пояс, торговые сессии и лицензионные ограничения. Дневная макростатистика не является внутридневной историей EUR/USD M15.
 
-Ten years is a target, not a claim of available coverage. Assess each source for start date, gaps, granularity (especially M15), corrections, timezone/session conventions and permitted use. Daily macro history must not be represented as intraday FX history.
+## Условия активации
 
-## Activation policy
+Наличие ключа не подтверждает соединение или качество данных. Источник остаётся непроверенным, пока не пройдены проверки связи, схемы, покрытия и качества. Никакие торговые сигналы не должны строиться на отсутствующих или устаревших данных.
 
-A configured key alone does not certify connectivity or data quality. Providers remain unverified until connectivity, schema, coverage and quality checks pass. No trading signal may be produced from missing or stale inputs.
+## Что остаётся
 
-## Remaining work
-
-ECB real request validation and persistence mapping, live EUR/USD historical provider, dedicated DXY source, release calendar, coverage audits, monitoring and end-to-end tests remain future steps. No live market feed is currently certified.
+Реальные подключения FRED/ECB и PostgreSQL ещё требуют запуска в окружении с секретами и базой данных. Также остаются: аудит покрытия EUR/USD M15 за 10 лет, выбор лицензированного FX-поставщика, источник DXY, календарь релизов, мониторинг и end-to-end тесты.
