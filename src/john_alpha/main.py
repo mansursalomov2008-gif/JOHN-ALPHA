@@ -9,6 +9,7 @@ from typing_extensions import Annotated
 from john_alpha.market_data.router import router as market_data_router
 from john_alpha.risk import PositionRiskRequest, PositionRiskResult, calculate_position_risk
 from john_alpha.portfolio_risk import PortfolioRiskRequest, PortfolioRiskResult, assess_portfolio_risk
+from john_alpha.drawdown_guard import DrawdownGuardRequest, DrawdownGuardResult, assess_drawdown_limits
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -40,6 +41,12 @@ class JarvisStatusResponse(BaseModel):
 
 class JarvisChatRequest(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+
+
+@app.post("/api/risk/drawdown-guard", response_model=DrawdownGuardResult, tags=["Управление риском"])
+async def drawdown_guard(request: DrawdownGuardRequest) -> DrawdownGuardResult:
+    """Check configured daily, total and trailing drawdown limits."""
+    return assess_drawdown_limits(request)
 
 
 @app.post("/api/risk/portfolio", response_model=PortfolioRiskResult, tags=["Управление риском"])
