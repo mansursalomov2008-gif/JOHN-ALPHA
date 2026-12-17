@@ -7,11 +7,17 @@
 - **Fed / US macro:** use official Federal Reserve releases and FRED series, preserving observation dates separately from release timestamps.
 - **ECB / Europe:** use official ECB statistical and policy-rate publications; adapter pending.
 - **DXY:** require a dedicated authorized DXY source. Do not substitute a broad trade-weighted dollar index without explicit labelling and approval.
-- **Storage:** PostgreSQL is the target. The current implementation does not yet persist observations.
+- **Storage:** PostgreSQL stores macro observations with source, retrieval time and FRED vintage metadata.
 
 ## FRED connector
 
-`john_alpha.market_data.fred.FredClient` reads `FRED_API_KEY` from the environment and retrieves the FRED observations endpoint with ascending order and pagination. It preserves the observation date and FRED real-time start/end dates. Missing FRED values (`.`) are represented as `None`, never as zero. API credentials are not stored in source control. FRED real-time metadata is not an exact intraday release timestamp; the platform must not invent one.
+`FredClient` reads `FRED_API_KEY`, retrieves ascending observations with pagination, and preserves observation date plus FRED real-time start/end dates. Missing values (`.`) are represented as `None`, never zero. FRED real-time metadata is not an exact intraday release timestamp; do not invent one.
+
+## PostgreSQL persistence
+
+`PostgresMacroRepository` uses `DATABASE_URL`, creates `macro_observations` idempotently, and upserts by series, observation date, vintage start and source. This preserves revised vintages instead of overwriting an entire series history. `retrieved_at` records ingestion time. `GET /market-data/storage/status` reports unconfigured/connected/degraded without exposing credentials. The SQL schema is also available at `src/john_alpha/market_data/storage_schema.sql`.
+
+Run `PostgresMacroRepository().initialize()` as an explicit deployment/migration step before ingestion. Use `ingest_fred_series("DGS10", start=..., end=...)` after configuring both `FRED_API_KEY` and `DATABASE_URL`.
 
 ## Quality controls
 
@@ -23,8 +29,8 @@ Ten years is a target, not a claim of available coverage. Assess each source for
 
 ## Activation policy
 
-A source stays unconfigured until credentials, connectivity, schema, coverage and quality checks are verified. A configured key alone does not certify connectivity or data quality. No trading signal may be produced from missing or stale inputs.
+A configured key alone does not certify connectivity or data quality. Providers remain unverified until connectivity, schema, coverage and quality checks pass. No trading signal may be produced from missing or stale inputs.
 
-## Implementation boundary
+## Remaining work
 
-FRED retrieval is implemented as a connector library, but live requests, pagination against the real service, data persistence, release-calendar ingestion and source-quality certification still require execution and verification. PostgreSQL, live EUR/USD, DXY and ECB adapters remain future steps.
+Live EUR/USD historical provider, dedicated DXY source, ECB adapter, release calendar, coverage audits, production migrations, monitoring and end-to-end tests remain future steps. No live market feed is currently certified.
