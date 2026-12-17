@@ -24,3 +24,17 @@ def test_rejects_bad_timeframe_and_price_type():
         build_download_command(start_date="2020-01-01", end_date="2021-01-01", timeframe="m2")
     with pytest.raises(ValueError):
         build_download_command(start_date="2020-01-01", end_date="2021-01-01", price_type="mid")
+
+
+
+def test_command_writes_csv_to_requested_working_directory_and_retries():
+    cmd = build_download_command(
+        start_date="2026-01-05",
+        end_date="2026-01-06",
+        timeframe="m1",
+        price_type="bid",
+    )
+    assert cmd[cmd.index("-dir") + 1] == "."
+    assert cmd[cmd.index("-r") + 1] == "3"
+    assert cmd[cmd.index("-rp") + 1] == "1000"
+    assert cmd[cmd.index("-v") ] == "-v"
