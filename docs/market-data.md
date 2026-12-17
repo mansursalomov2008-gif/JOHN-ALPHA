@@ -5,19 +5,21 @@
 - **EUR/USD:** provider selection remains pending validation. Validate bid/ask, timestamps, symbol mapping, M15 availability, historical depth and usage rights before activation.
 - **US10Y:** FRED series **DGS10** is the initial macro-series candidate. A free FRED API key is required for API access. DGS10 is a Treasury yield series, not DXY.
 - **Fed / US macro:** use official Federal Reserve releases and FRED series, preserving observation dates separately from release timestamps.
-- **ECB / Europe:** use official ECB statistical and policy-rate publications; adapter pending.
+- **ECB / Europe:** the ECB Data Portal SDMX 2.1 adapter is implemented for explicit flow/series-key CSV retrieval. A real series request and coverage audit are still required before activation.
 - **DXY:** require a dedicated authorized DXY source. Do not substitute a broad trade-weighted dollar index without explicit labelling and approval.
-- **Storage:** PostgreSQL stores macro observations with source, retrieval time and FRED vintage metadata.
+- **Storage:** PostgreSQL stores macro observations with source, retrieval time and FRED vintage metadata. ECB persistence mapping is a separate pending task.
 
 ## FRED connector
 
 `FredClient` reads `FRED_API_KEY`, retrieves ascending observations with pagination, and preserves observation date plus FRED real-time start/end dates. Missing values (`.`) are represented as `None`, never zero. FRED real-time metadata is not an exact intraday release timestamp; do not invent one.
 
+## ECB connector
+
+`ECBClient` uses the official ECB Data Portal SDMX 2.1 REST endpoint and requests CSV for an explicit dataflow and series key. It preserves the time-period string and series dimensions, and represents missing observations as `None`. Frequency-specific periods (daily, monthly, quarterly) are not coerced into dates without an explicit frequency-aware mapping. The client is not yet a live-certified provider. <https://data.ecb.europa.eu/help/api/data>
+
 ## PostgreSQL persistence
 
-`PostgresMacroRepository` uses `DATABASE_URL`, creates `macro_observations` idempotently, and upserts by series, observation date, vintage start and source. This preserves revised vintages instead of overwriting an entire series history. `retrieved_at` records ingestion time. `GET /market-data/storage/status` reports unconfigured/connected/degraded without exposing credentials. The SQL schema is also available at `src/john_alpha/market_data/storage_schema.sql`.
-
-Run `PostgresMacroRepository().initialize()` as an explicit deployment/migration step before ingestion. Use `ingest_fred_series("DGS10", start=..., end=...)` after configuring both `FRED_API_KEY` and `DATABASE_URL`.
+`PostgresMacroRepository` uses `DATABASE_URL`, creates `macro_observations` idempotently, and upserts by series, observation date, vintage start and source. This currently maps FRED date-based observations; ECB frequency-aware storage mapping remains to be implemented. `retrieved_at` records ingestion time.
 
 ## Quality controls
 
@@ -33,4 +35,4 @@ A configured key alone does not certify connectivity or data quality. Providers 
 
 ## Remaining work
 
-Live EUR/USD historical provider, dedicated DXY source, ECB adapter, release calendar, coverage audits, production migrations, monitoring and end-to-end tests remain future steps. No live market feed is currently certified.
+ECB real request validation and persistence mapping, live EUR/USD historical provider, dedicated DXY source, release calendar, coverage audits, monitoring and end-to-end tests remain future steps. No live market feed is currently certified.
