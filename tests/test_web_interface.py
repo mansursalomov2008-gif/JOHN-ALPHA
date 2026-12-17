@@ -46,3 +46,14 @@ def test_web_interface_exposes_russian_drawdown_guard() -> None:
     assert 'fetch("/api/risk/drawdown-guard"' in html
     assert "ТОРГОВЛЯ ЗАБЛОКИРОВАНА ПО ЛИМИТАМ" in html
     assert "Автоматического подключения к счёту пока нет" in html
+
+
+def test_web_interface_loads_real_provider_readiness_from_api() -> None:
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    assert 'fetch("/market-data/status")' in html
+    assert "НАСТРОЕН, НО НЕ ПРОВЕРЕН" in html
+    assert "ИСТОЧНИКИ:" in html
+    assert "НЕТ СВЯЗИ С API ИСТОЧНИКОВ" in html
