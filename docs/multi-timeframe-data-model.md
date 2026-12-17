@@ -32,3 +32,21 @@ A dataset is not production-approved until it passes:
 6. Reproducible import and aggregation tests.
 
 Ten years of history remains a target, not a claim of data already downloaded or validated.
+
+
+## Implemented candle pipeline
+
+The current implementation includes:
+
+- `Candle`: immutable OHLCV record with timezone normalization and OHLC validation.
+- `aggregate_to_timeframe(...)`: UTC-calendar aggregation for M1, M5, M15, M30, H1, H4, D1, W1 and MN1.
+- `write_ohlcv_csv(...)`: deterministic UTC CSV export.
+- `build_timeframes.py`: CLI that reads a validated M1 CSV and writes nine timeframe files plus an audit manifest.
+
+Example:
+
+```bash
+python -m john_alpha.market_data.build_timeframes data/raw/eurusd_m1.csv --output-dir data/derived/eurusd --manifest data/derived/eurusd/manifest.json
+```
+
+The pipeline does not fill missing bars, infer absent prices, or certify data coverage. Its D1/W1/MN1 bars currently use UTC calendar boundaries. A broker/provider-specific FX session calendar, DST and holiday rules must be added before production use.
