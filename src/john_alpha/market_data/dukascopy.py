@@ -32,7 +32,7 @@ def build_download_command(*, start_date: str, end_date: str,
         raise ValueError("output_format must be csv or json")
     return ["npx", "--yes", "dukascopy-node", "-i", "eurusd",
             "-from", start_date, "-to", end_date, "-t", timeframe,
-            "-p", price_type, "-f", output_format, "-v"]
+            "-p", price_type, "-f", output_format, "-v", "-dir", ".", "-r", "3", "-rp", "1000"]
 
 
 def download_eurusd_history(*, start_date: str, end_date: str,
