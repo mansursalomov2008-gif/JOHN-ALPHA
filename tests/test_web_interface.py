@@ -23,3 +23,15 @@ def test_web_interface_exposes_all_nine_timeframes() -> None:
     tabs = html.split('<div class="tabs" aria-label="Выбор таймфрейма">', 1)[1].split("</div>", 1)[0]
     for timeframe in ("M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"):
         assert f">{timeframe}</button>" in tabs
+
+
+
+def test_web_interface_exposes_risk_calculator_and_portfolio_risk_api() -> None:
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    assert "КАЛЬКУЛЯТОР РИСКА И РАЗМЕРА ПОЗИЦИИ" in html
+    assert 'fetch("/api/risk/position-size"' in html
+    assert 'id="risk-contract"' in html
+    assert "Стоимость контракта" in html
