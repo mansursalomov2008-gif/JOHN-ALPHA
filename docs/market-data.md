@@ -39,3 +39,18 @@
 ## Что остаётся
 
 Реальные подключения FRED/ECB и PostgreSQL ещё требуют запуска в окружении с секретами и базой данных. Также остаются: аудит покрытия EUR/USD M15 за 10 лет, выбор лицензированного FX-поставщика, источник DXY, календарь релизов, мониторинг и end-to-end тесты.
+
+
+## EUR/USD historical engine
+
+`historical.py` provides a provider-neutral CSV import contract for OHLCV candles. Input columns are `timestamp,open,high,low,close,volume`; timestamps must carry an explicit timezone and are normalized to UTC. Prices must be positive, OHLC ranges internally consistent, and volume non-negative.
+
+`audit_history()` reports duplicate timestamps and missing expected intervals without filling gaps. `aggregate_candles()` can aggregate lower-timeframe bars into UTC-aligned M15 candles using first open, maximum high, minimum low, last close and summed volume.
+
+### Provider selection and licensing
+
+Dukascopy / dukascopy-node is a candidate for research ingestion, not an approved production source. Before importing or redistributing data, confirm current terms, permitted use, redistribution rights, and whether the intended use is personal research or commercial platform operation. No provider-specific downloader or production entitlement is enabled yet.
+
+### Ten-year coverage acceptance
+
+A ten-year claim is accepted only after a reproducible audit records: first/last timestamp, expected trading-session calendar, missing bars, duplicates, invalid OHLC rows, timezone convention, symbol/instrument definition, bid/ask versus mid-price basis, and licensing status. Weekends, market holidays and documented session breaks must not be counted as missing bars. The current audit utility is a raw interval checker and still needs a forex trading-calendar layer before certifying coverage.
