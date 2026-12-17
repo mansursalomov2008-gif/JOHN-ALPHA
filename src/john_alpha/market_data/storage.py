@@ -6,6 +6,7 @@ is configured, and every row retains source and observation-vintage metadata.
 from datetime import date, datetime, timezone
 from decimal import Decimal
 import os
+import json
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -19,6 +20,16 @@ class MacroObservationRecord(BaseModel):
     realtime_start: date
     realtime_end: date
     source: str = "FRED"
+    retrieved_at: datetime
+
+
+class ECBObservationRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    series_key: str
+    period: str
+    value: Decimal | None
+    dimensions: dict[str, str]
+    source: str = "ECB"
     retrieved_at: datetime
 
 
@@ -57,6 +68,19 @@ class PostgresMacroRepository:
         );
         CREATE INDEX IF NOT EXISTS ix_macro_observations_series_date
           ON macro_observations (series_id, observation_date);
+        CREATE TABLE IF NOT EXISTS ecb_observations (
+            id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            series_key TEXT NOT NULL,
+            period TEXT NOT NULL,
+            value NUMERIC,
+            dimensions JSONB NOT NULL DEFAULT '{}'::jsonb,
+            source TEXT NOT NULL,
+            retrieved_at TIMESTAMPTZ NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            CONSTRAINT uq_ecb_observation UNIQUE (series_key, period, source)
+        );
+        CREATE INDEX IF NOT EXISTS ix_ecb_observations_series_period
+          ON ecb_observations (series_key, period);
         """
         with self._connect() as conn:
             with conn.cursor() as cur:
@@ -79,6 +103,30 @@ class PostgresMacroRepository:
             r.series_id, r.observation_date, r.value, r.realtime_start,
             r.realtime_end, r.source, r.retrieved_at.astimezone(timezone.utc),
         ) for r in records]
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.executemany(sql, rows)
+        return len(rows)
+
+    def upsert_ecb_many(self, records: list[ECBObservationRecord]) -> int:
+        """Persist ECB periods as text to preserve daily/monthly/quarterly frequencies."""
+        if not records:
+            return 0
+        sql = """
+        INSERT INTO ecb_observations
+          (series_key, period, value, dimensions, source, retrieved_at)
+        VALUES (%s, %s, %s, %s::jsonb, %s, %s)
+        ON CONFLICT (series_key, period, source)
+        DO UPDATE SET value = EXCLUDED.value,
+                      dimensions = EXCLUDED.dimensions,
+                      retrieved_at = EXCLUDED.retrieved_at
+        """
+        rows = [
+            (
+                r.series_key, r.period, r.value, json.dumps(r.dimensions), r.source,
+                r.retrieved_at.astimezone(timezone.utc),
+            ) for r in records
+        ]
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.executemany(sql, rows)
