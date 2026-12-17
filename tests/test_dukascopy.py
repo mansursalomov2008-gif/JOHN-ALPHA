@@ -38,3 +38,26 @@ def test_command_writes_csv_to_requested_working_directory_and_retries():
     assert cmd[cmd.index("-r") + 1] == "3"
     assert cmd[cmd.index("-rp") + 1] == "1000"
     assert cmd[cmd.index("-v") ] == "-v"
+
+
+
+def test_downloader_finds_csv_in_output_directory(tmp_path):
+    from john_alpha.market_data.dukascopy import download_eurusd_history
+
+    def fake_runner(command, *, cwd, check, capture_output, text):
+        assert cwd == str(tmp_path)
+        assert check is True
+        (tmp_path / "eurusd-m1-bid-2026-01-05-2026-01-06.csv").write_text(
+            "timestamp,open,high,low,close,volume\\n",
+            encoding="utf-8",
+        )
+
+    result = download_eurusd_history(
+        start_date="2026-01-05",
+        end_date="2026-01-06",
+        output_dir=tmp_path,
+        timeframe="m1",
+        price_type="bid",
+        runner=fake_runner,
+    )
+    assert result.name == "eurusd-m1-bid-2026-01-05-2026-01-06.csv"
