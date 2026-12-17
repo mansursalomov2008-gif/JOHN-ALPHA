@@ -1,4 +1,4 @@
-name: JOHN ALPHA CI
+name: JOHN ALPHA — Проверка качества кода
 
 on:
   push:
@@ -8,17 +8,17 @@ on:
 
 jobs:
   tests:
-    name: Автоматические тесты
+    name: Запуск автоматических тестов
     runs-on: ubuntu-latest
     steps:
-      - name: Получить исходный код
+      - name: Получить исходный код проекта
         uses: actions/checkout@v4
-      - name: Установить Python
+      - name: Установить Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-      - name: Установить проект и тестовые зависимости
+      - name: Установить JOHN ALPHA и зависимости для проверки
         run: python -m pip install --upgrade pip && pip install -e ".[dev]"
-      - name: Запустить тесты
+      - name: Выполнить тесты проекта
         run: pytest
