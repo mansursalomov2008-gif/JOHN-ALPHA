@@ -35,3 +35,14 @@ def test_web_interface_exposes_risk_calculator_and_portfolio_risk_api() -> None:
     assert 'fetch("/api/risk/position-size"' in html
     assert 'id="risk-contract"' in html
     assert "Стоимость контракта" in html
+
+
+def test_web_interface_exposes_russian_drawdown_guard() -> None:
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    assert "КОНТРОЛЬ ПРОСАДКИ И ЛИМИТОВ СЧЁТА" in html
+    assert 'fetch("/api/risk/drawdown-guard"' in html
+    assert "ТОРГОВЛЯ ЗАБЛОКИРОВАНА ПО ЛИМИТАМ" in html
+    assert "Автоматического подключения к счёту пока нет" in html
