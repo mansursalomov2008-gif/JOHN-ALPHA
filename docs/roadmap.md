@@ -10,7 +10,7 @@
 - [ ] EUR/USD historical and streaming data adapter.
 - [ ] Economic-calendar and central-bank event adapter.
 - [ ] DXY and US10Y data sources.
-- [ ] Data quality, freshness and provenance checks.
+- [x] Core quote validation, UTC timestamp normalization, freshness checks and provider provenance contracts.\n- [ ] Live provider connectivity, data freshness monitoring and ten-year coverage verification.
 
 ## Phase 2 — Research and analytics
 - [ ] Macro regime dashboard.
@@ -19,10 +19,10 @@
 - [ ] Event-risk and volatility context.
 
 ## Phase 3 — Risk engine
-- [ ] Position sizing and stop-distance calculations.
-- [ ] Account-level daily and total loss constraints.
+- [x] Position sizing and stop-distance calculations (API + Russian UI calculator).
+- [x] Configurable account-level daily, total and trailing drawdown guardrails (API + Russian UI).
 - [ ] Correlation and exposure checks.
-- [ ] Unit tests and edge-case validation.
+- [x] Unit tests and edge-case validation for position sizing, portfolio exposure and drawdown guardrails.
 
 ## Phase 4 — Backtesting and reporting
 - [ ] Historical simulation with realistic costs.
@@ -38,4 +38,4 @@
 
 ## Current milestone
 
-The repository foundation is created. The next engineering decision is the initial stack and the exact data-provider choices. No live trading capability exists at this stage.
+The repository now contains a tested API foundation, configurable position/portfolio/drawdown risk calculations and a Russian web interface. Provider readiness is surfaced from the API, but market feeds, automatic account equity and AI model connectivity are not yet live. No order execution capability exists at this stage.
