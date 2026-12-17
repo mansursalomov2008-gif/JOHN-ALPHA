@@ -90,4 +90,4 @@ def test_portfolio_risk_api_returns_guardrail_decision() -> None:
 
     assert response.status_code == 200
     assert response.json()["decision"] == "WITHIN_LIMITS"
-    assert response.json()["total_stop_risk_percent"] == "0.5"
+    assert Decimal(response.json()["total_stop_risk_percent"]) == Decimal("0.5")
