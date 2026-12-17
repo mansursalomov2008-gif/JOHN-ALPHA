@@ -12,3 +12,14 @@ def test_web_interface_is_russian_and_contains_jarvis_panel() -> None:
     assert 'fetch("/api/jarvis/status")' in html
     assert 'fetch("/api/jarvis/chat"' in html
     assert "МОДЕЛЬ ИИ НЕ ПОДКЛЮЧЕНА" in html
+
+
+
+def test_web_interface_exposes_all_nine_timeframes() -> None:
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    tabs = html.split('<div class="tabs" aria-label="Выбор таймфрейма">', 1)[1].split("</div>", 1)[0]
+    for timeframe in ("M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1", "MN1"):
+        assert f">{timeframe}</button>" in tabs
