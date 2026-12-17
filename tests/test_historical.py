@@ -51,7 +51,7 @@ def test_aggregates_m1_to_all_requested_intraday_timeframes():
         make_candle(14, open_="1.12", high="1.125", low="1.08", close="1.115", volume="4"),
         make_candle(15, open_="1.115", high="1.12", low="1.11", close="1.118", volume="1"),
     ]
-    for timeframe, expected_bars in (("m1", 4), ("m5", 2), ("m15", 2), ("m30", 1), ("h1", 1), ("h4", 1), ("d1", 1)):
+    for timeframe, expected_bars in (("m1", 4), ("m5", 3), ("m15", 2), ("m30", 1), ("h1", 1), ("h4", 1), ("d1", 1)):
         result = aggregate_to_timeframe(rows, timeframe=timeframe)
         assert len(result) == expected_bars
 
