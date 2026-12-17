@@ -35,3 +35,48 @@ def test_aggregates_m1_into_m15_ohlcv() -> None:
 def test_empty_audit_is_explicit() -> None:
     report = audit_history([], expected_interval_minutes=15)
     assert report.rows == 0 and report.first_timestamp is None
+
+from pathlib import Path
+
+from john_alpha.market_data.historical import (
+    aggregate_to_timeframe,
+    write_ohlcv_csv,
+)
+
+
+def test_aggregates_m1_to_all_requested_intraday_timeframes():
+    rows = [
+        make_candle(0, open_="1.10", high="1.11", low="1.09", close="1.105", volume="2"),
+        make_candle(1, open_="1.105", high="1.13", low="1.10", close="1.12", volume="3"),
+        make_candle(14, open_="1.12", high="1.125", low="1.08", close="1.115", volume="4"),
+        make_candle(15, open_="1.115", high="1.12", low="1.11", close="1.118", volume="1"),
+    ]
+    for timeframe, expected_bars in (("m1", 4), ("m5", 2), ("m15", 2), ("m30", 1), ("h1", 1), ("h4", 1), ("d1", 1)):
+        result = aggregate_to_timeframe(rows, timeframe=timeframe)
+        assert len(result) == expected_bars
+
+
+def test_weekly_and_monthly_bucket_boundaries():
+    monday = Candle(datetime(2026, 3, 2, 10, 0, tzinfo=UTC), Decimal("1.1"), Decimal("1.2"), Decimal("1.0"), Decimal("1.15"), Decimal("2"))
+    wednesday = Candle(datetime(2026, 3, 4, 10, 0, tzinfo=UTC), Decimal("1.15"), Decimal("1.25"), Decimal("1.1"), Decimal("1.2"), Decimal("3"))
+    next_month = Candle(datetime(2026, 4, 1, 0, 0, tzinfo=UTC), Decimal("1.2"), Decimal("1.3"), Decimal("1.15"), Decimal("1.25"), Decimal("4"))
+    weekly = aggregate_to_timeframe([monday, wednesday, next_month], timeframe="w1")
+    monthly = aggregate_to_timeframe([monday, wednesday, next_month], timeframe="mn1")
+    assert len(weekly) == 2
+    assert len(monthly) == 2
+    assert weekly[0].open == Decimal("1.1")
+    assert weekly[0].close == Decimal("1.2")
+    assert monthly[0].volume == Decimal("5")
+
+
+def test_duplicate_source_timestamps_are_rejected_during_aggregation():
+    rows = [make_candle(0), make_candle(0)]
+    with pytest.raises(HistoricalDataError, match="duplicate"):
+        aggregate_to_timeframe(rows, timeframe="m15")
+
+
+def test_csv_writer_round_trips_normalized_candles(tmp_path: Path):
+    original = [make_candle(0)]
+    path = write_ohlcv_csv(original, tmp_path / "nested" / "candles.csv")
+    restored = read_ohlcv_csv(path)
+    assert restored == original
