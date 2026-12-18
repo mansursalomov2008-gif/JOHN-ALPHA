@@ -52,6 +52,7 @@ The repository now contains tested position sizing, portfolio exposure, drawdown
 
 - [x] PostgreSQL append-only schema for macro observation vintages.
 - [x] Validation contract for monthly, quarterly and daily observation periods, source provenance and UTC timestamps.
+- [x] Read API with series/date filters, bounded pagination and parameterized SQL.
 - [x] Batch ingestion API with duplicate-vintage protection.
 - [ ] Apply migration in a provisioned PostgreSQL environment and verify durable writes.
 - [ ] Connect FRED/ECB ingestion jobs, preserve provider release vintages and build point-in-time research datasets.
