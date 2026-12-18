@@ -9,7 +9,7 @@
 ## Phase 1 — Reliable data layer
 - [ ] EUR/USD historical and streaming data adapter.
 - [x] ECB Data Portal adapter: euro-area HICP, ECB deposit facility rate and ECB USD-per-EUR reference rate.
-- [ ] Economic-calendar and central-bank event adapter.
+- [x] Economic-event schema, UTC normalization, currency/importance filters and configurable event-risk windows (manual/source-attributed input only).\n- [x] Official BLS/BEA/Federal Reserve/ECB source catalog with explicit reference-only status.\n- [ ] Automated official calendar ingestion, change detection and live status verification.
 - [ ] Dedicated DXY source; US10Y available through FRED adapter.
 - [x] Core quote validation, UTC timestamp normalization, freshness checks and provider provenance contracts.
 - [ ] Live provider connectivity, data freshness monitoring and ten-year coverage verification.
@@ -20,7 +20,7 @@
 - [ ] Macro regime dashboard.
 - [ ] D1/H4/H1 context and M15 market-structure calculations.
 - [ ] Liquidity/BOS/CHoCH/FVG research components.
-- [ ] Event-risk and volatility context.
+- [x] Deterministic event-risk time-window context from supplied event schedules.\n- [ ] Event-volatility analytics and verified release surprise history.
 
 ## Phase 3 — Risk engine
 - [x] Position sizing and stop-distance calculations (API + Russian UI calculator).
@@ -46,3 +46,4 @@
 ## Current milestone
 
 The repository now contains tested position sizing, portfolio exposure, drawdown guardrails, user-defined linear stress testing and sample correlation analysis, with Russian UI panels. Provider readiness is surfaced from the API. FRED and ECB read-only adapters and a US-versus-euro-area differential endpoint are implemented; FRED requires a server API key and both providers require live connectivity verification; FX execution feeds, dedicated DXY, automatic account equity and AI model connectivity are not yet live. No order execution capability exists at this stage.
+\n## Economic calendar milestone\n\nA normalized event contract and risk-window API are implemented. Official BLS, BEA, Federal Reserve and ECB calendar links are catalogued as REFERENCE_ONLY. No calendar scraper, forecast feed or automatic schedule refresh is connected yet. Actual/forecast/previous values remain null unless supplied by a validated provider.\n
