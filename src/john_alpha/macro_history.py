@@ -130,3 +130,77 @@ def persist_macro_observations(batch: MacroObservationBatch, database_url: str) 
             "Исторические версии сохранены без перезаписи ранее загруженных vintages."
         ),
     )
+
+
+
+def read_macro_observations(
+    database_url: str,
+    *,
+    series_id: str | None = None,
+    start_period: str | None = None,
+    end_period: str | None = None,
+    limit: int = 500,
+) -> list[MacroObservation]:
+    """Read stored macro vintages with parameterized filters and stable ordering."""
+    if not database_url.strip():
+        raise ValueError("DATABASE_URL не настроен")
+    if not 1 <= limit <= 1000:
+        raise ValueError("limit должен быть от 1 до 1000")
+
+    filters: list[str] = []
+    params: list[object] = []
+    if series_id is not None:
+        normalized = series_id.strip().upper()
+        if not normalized or not re.fullmatch(r"[A-Z0-9_.-]+", normalized):
+            raise ValueError("Некорректный идентификатор макросерии")
+        filters.append("series_id = %s")
+        params.append(normalized)
+    for field, period in (("observation_period >=", start_period), ("observation_period <=", end_period)):
+        if period is not None:
+            # Reuse the same calendar/quarter validation as ingestion.
+            MacroObservation.model_validate({
+                "series_id": "VALIDATION",
+                "observation_period": period,
+                "value": "0",
+                "unit": "validation",
+                "source_name": "validation",
+                "source_url": "https://example.com/",
+                "vintage_at": datetime.now(UTC),
+                "retrieved_at": datetime.now(UTC),
+            })
+            filters.append(f"{field} %s")
+            params.append(period)
+
+    where = f"WHERE {' AND '.join(filters)}" if filters else ""
+    params.append(limit)
+    query = f"""
+        SELECT series_id, observation_period, value, unit, source_name,
+               source_url, vintage_at, retrieved_at
+        FROM macro_observations
+        {where}
+        ORDER BY series_id ASC, observation_period ASC, vintage_at ASC, source_name ASC
+        LIMIT %s
+    """
+    try:
+        import psycopg
+    except ImportError as exc:  # pragma: no cover
+        raise RuntimeError("Установите зависимости проекта, включая psycopg") from exc
+
+    with psycopg.connect(database_url) as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(query, tuple(params))
+            rows = cursor.fetchall()
+
+    return [
+        MacroObservation(
+            series_id=row[0],
+            observation_period=row[1],
+            value=row[2],
+            unit=row[3],
+            source_name=row[4],
+            source_url=row[5],
+            vintage_at=row[6],
+            retrieved_at=row[7],
+        )
+        for row in rows
+    ]
