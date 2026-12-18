@@ -34,6 +34,13 @@ class MacroObservation(BaseModel):
     def validate_period(cls, value: str) -> str:
         if not _PERIOD.fullmatch(value):
             raise ValueError("Период должен быть YYYY-MM, YYYY-Qn или YYYY-MM-DD")
+        if re.fullmatch(r"\\d{4}-Q[1-4]", value):
+            return value
+        date_format = "%Y-%m" if len(value) == 7 else "%Y-%m-%d"
+        try:
+            datetime.strptime(value, date_format)
+        except ValueError as exc:
+            raise ValueError("Период содержит недопустимую дату") from exc
         return value
 
     @field_validator("value")
