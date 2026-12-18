@@ -56,3 +56,10 @@ The repository now contains tested position sizing, portfolio exposure, drawdown
 - [x] Batch ingestion API with duplicate-vintage protection.
 - [ ] Apply migration in a provisioned PostgreSQL environment and verify durable writes.
 - [x] On-demand FRED/ALFRED vintage ingestion endpoint using output_type=3, preserving date-level realtime_start vintages.\n- [ ] Scheduled FRED/ECB ingestion jobs, ECB release-time provenance and point-in-time research dataset builder.
+
+## Macro regime validation milestone
+
+- [x] Require UTC timestamps for the qualitative regime snapshot; reject offset-local timestamps mislabeled as UTC.
+- [x] Surface contradictory risk sentiment and financial-conditions inputs as `MIXED` instead of forcing a Risk-On/Risk-Off label.
+- [x] Add regression tests for conflicting inputs, UTC validation and blank source labels.
+- [ ] Replace manual qualitative inputs with a point-in-time quantitative regime pipeline after source registry, units, frequency alignment, vintage timing and data-quality gates are implemented.
