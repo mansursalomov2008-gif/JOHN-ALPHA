@@ -77,3 +77,19 @@ def test_macro_research_selects_latest_period_and_latest_vintage():
     )
     assert report.policy_rate_differential.us_period == "2026-11"
     assert report.policy_rate_differential.us_value == Decimal("4.0")
+
+
+def test_macro_research_fails_closed_on_competing_sources_for_latest_period():
+    report = build_macro_research_report(
+        as_of=datetime(2026, 12, 18, tzinfo=UTC),
+        observations=[
+            obs("US_POLICY", "2026-11", "4.0", source="FRED"),
+            obs("US_POLICY", "2026-11", "3.9", source="ALT_PROVIDER"),
+            obs("EA_POLICY", "2026-11", "2.0", source="ECB"),
+        ],
+        us_policy_series="US_POLICY",
+        euro_policy_series="EA_POLICY",
+    )
+    assert report.policy_rate_differential.status == "source_conflict"
+    assert report.policy_rate_differential.us_minus_euro is None
+    assert report.regime_context == "INSUFFICIENT_DATA"
