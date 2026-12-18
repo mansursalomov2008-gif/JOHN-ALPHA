@@ -1,7 +1,7 @@
 """Точка входа API платформы JOHN ALPHA."""
 import asyncio
 import os
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
@@ -22,7 +22,7 @@ from john_alpha.event_calendar import EventRiskRequest, EventRiskResult, assess_
 from john_alpha.event_intelligence import EventIntelligenceRequest, EventIntelligenceResult, analyze_event_surprise
 from john_alpha.market_reaction import MarketReactionRequest, MarketReactionResult, measure_market_reaction
 from john_alpha.event_study import EventStudyRequest, EventStudyResult, run_event_study
-from john_alpha.macro_history import (MacroObservation, MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations, read_macro_observations)
+from john_alpha.macro_history import (MacroObservation, MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations, read_macro_observations)\nfrom john_alpha.fred_vintage_ingest import FredVintageError, ingest_fred_vintage_history
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -139,6 +139,48 @@ async def get_macro_history(
         raise HTTPException(
             status_code=503,
             detail="Хранилище макроданных недоступно или миграция не применена.",
+        ) from exc
+
+
+@app.post(
+    "/api/macro/history/fred/{series_key}",
+    response_model=MacroObservationIngestResult,
+    tags=["Историческая макробаза"],
+)
+async def ingest_fred_macro_vintages(
+    series_key: str,
+    observation_start: date = Query(...),
+    observation_end: date = Query(...),
+) -> MacroObservationIngestResult:
+    """Fetch FRED/ALFRED new and revised observations and persist dated vintages."""
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        raise HTTPException(
+            status_code=503,
+            detail="DATABASE_URL не настроен; версии FRED не сохранены.",
+        )
+    api_key = os.getenv("FRED_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="FRED_API_KEY не настроен; загрузка FRED недоступна.",
+        )
+    try:
+        return await ingest_fred_vintage_history(
+            series_key,
+            api_key,
+            database_url,
+            observation_start,
+            observation_end,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except FredVintageError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Загрузка FRED завершилась без подтверждения сохранения; проверьте PostgreSQL и миграцию.",
         ) from exc
 
 
