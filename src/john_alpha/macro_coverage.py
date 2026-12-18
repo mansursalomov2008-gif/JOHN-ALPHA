@@ -1,6 +1,5 @@
 """Macro history coverage and quality diagnostics."""
-from calendar import monthrange
-from datetime import date, datetime
+from datetime import date
 from typing import Literal
 import re
 
@@ -46,18 +45,18 @@ class MacroCoverageReport(BaseModel):
 
 def _period_date(value: str, frequency: Frequency) -> date:
     if frequency == "monthly":
-        if not re.fullmatch(r"\\d{4}-\\d{2}", value):
+        if not re.fullmatch(r"\d{4}-\d{2}", value):
             raise ValueError("Для monthly используйте YYYY-MM")
         try:
             return date.fromisoformat(value + "-01")
         except ValueError as exc:
             raise ValueError("Недопустимый месячный период") from exc
     if frequency == "quarterly":
-        match = re.fullmatch(r"(\\d{4})-Q([1-4])", value)
+        match = re.fullmatch(r"(\d{4})-Q([1-4])", value)
         if not match:
             raise ValueError("Для quarterly используйте YYYY-Qn")
         return date(int(match.group(1)), (int(match.group(2)) - 1) * 3 + 1, 1)
-    if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", value):
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         raise ValueError("Для daily используйте YYYY-MM-DD")
     try:
         return date.fromisoformat(value)
