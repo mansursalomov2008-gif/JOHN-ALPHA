@@ -10,7 +10,8 @@
 - [ ] EUR/USD historical and streaming data adapter.
 - [ ] Economic-calendar and central-bank event adapter.
 - [ ] DXY and US10Y data sources.
-- [x] Core quote validation, UTC timestamp normalization, freshness checks and provider provenance contracts.\n- [ ] Live provider connectivity, data freshness monitoring and ten-year coverage verification.
+- [x] Core quote validation, UTC timestamp normalization, freshness checks and provider provenance contracts.
+- [ ] Live provider connectivity, data freshness monitoring and ten-year coverage verification.
 
 ## Phase 2 — Research and analytics
 - [x] Rule-based Macro Regime Engine API from explicit analyst inputs; no fabricated live data.
@@ -22,7 +23,10 @@
 ## Phase 3 — Risk engine
 - [x] Position sizing and stop-distance calculations (API + Russian UI calculator).
 - [x] Configurable account-level daily, total and trailing drawdown guardrails (API + Russian UI).
-- [x] Deterministic gross/net exposure and stop-risk guardrails.\n- [x] User-defined linear portfolio stress scenarios.\n- [x] Sample Pearson correlation matrix from aligned user-supplied returns.\n- [ ] Automated factor exposure and nonlinear risk models.
+- [x] Deterministic gross/net exposure and stop-risk guardrails.
+- [x] User-defined linear portfolio stress scenarios.
+- [x] Sample Pearson correlation matrix from aligned user-supplied returns.
+- [ ] Automated factor exposure and nonlinear risk models.
 - [x] Unit tests and edge-case validation for position sizing, portfolio exposure and drawdown guardrails.
 
 ## Phase 4 — Backtesting and reporting
