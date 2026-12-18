@@ -15,6 +15,7 @@ class PointInTimeMacroDataset(BaseModel):
     series_ids: list[str] = Field(min_length=1, max_length=50)
     observation_count: int = Field(ge=0)
     observations: list[MacroObservation]
+    truncated: bool = False
     selection_rule: str = (
         "Для каждой серии, периода и источника выбрана последняя vintage_at, "
         "не превышающая as_of."
@@ -22,6 +23,7 @@ class PointInTimeMacroDataset(BaseModel):
     caveat: str = (
         "Результат отражает только сохранённые версии. Полнота истории и точность "
         "vintage зависят от поставщика; дата FRED не является временем релиза."
+        " Если truncated=true, выборка обрезана и не должна использоваться как полный набор."
     )
 
 
@@ -72,9 +74,13 @@ def read_point_in_time_macro_dataset(
     """
     with psycopg.connect(database_url) as connection:
         with connection.cursor() as cursor:
-            cursor.execute(query, (normalized, cutoff, limit))
+            # Fetch one extra row to detect truncation instead of silently returning
+            # a partial dataset that downstream analytics could mistake as complete.
+            cursor.execute(query, (normalized, cutoff, limit + 1))
             rows = cursor.fetchall()
 
+    truncated = len(rows) > limit
+    rows = rows[:limit]
     observations = [
         MacroObservation(
             series_id=row[0],
@@ -93,4 +99,5 @@ def read_point_in_time_macro_dataset(
         series_ids=normalized,
         observation_count=len(observations),
         observations=observations,
+        truncated=truncated,
     )
