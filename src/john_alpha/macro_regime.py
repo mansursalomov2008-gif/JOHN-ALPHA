@@ -27,7 +27,7 @@ class MacroRegimeRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_timestamp(self) -> "MacroRegimeRequest":
-        from datetime import datetime
+        from datetime import datetime, timezone
 
         try:
             parsed = datetime.fromisoformat(self.as_of_utc.replace("Z", "+00:00"))
@@ -35,6 +35,8 @@ class MacroRegimeRequest(BaseModel):
             raise ValueError("as_of_utc must be an ISO-8601 timestamp") from exc
         if parsed.tzinfo is None:
             raise ValueError("as_of_utc must include a timezone")
+        if parsed.utcoffset() != timezone.utc.utcoffset(parsed):
+            raise ValueError("as_of_utc must be expressed in UTC")
         if any(not source.strip() for source in self.sources):
             raise ValueError("sources must not contain empty values")
         return self
@@ -47,7 +49,7 @@ class MacroRegimeResult(BaseModel):
         "STAGFLATION_RISK", "GROWTH_SLOWDOWN", "MIXED",
     ]
     macro_bias: str
-    risk_environment: str
+    risk_environment: Literal["RISK_ON", "NEUTRAL", "RISK_OFF", "MIXED"]
     confidence: Literal["low", "medium", "high"]
     drivers: list[str]
     caveats: list[str]
@@ -93,8 +95,20 @@ def classify_macro_regime(request: MacroRegimeRequest) -> MacroRegimeResult:
         drivers.append("Финансовые условия ужесточаются")
     elif request.financial_conditions == "easing":
         drivers.append("Финансовые условия смягчаются")
+    else:
+        drivers.append("Финансовые условия стабильны")
 
-    if request.risk_sentiment == "risk_off":
+    conflicting_risk_inputs = (
+        (request.risk_sentiment == "risk_on" and request.financial_conditions == "tightening")
+        or (request.risk_sentiment == "risk_off" and request.financial_conditions == "easing")
+    )
+    if conflicting_risk_inputs:
+        risk_environment = "MIXED"
+        drivers.append("Рыночные настроения расходятся с направлением финансовых условий")
+        caveats.append(
+            "Risk-On/Risk-Off не подтверждён однозначно: настроения и финансовые условия дают конфликтующие сигналы."
+        )
+    elif request.risk_sentiment == "risk_off":
         risk_environment = "RISK_OFF"
     elif request.risk_sentiment == "risk_on":
         risk_environment = "RISK_ON"
