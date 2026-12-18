@@ -135,7 +135,40 @@
  <p class="jarvis-note">DTWEXBGS — широкий торгово-взвешенный индекс доллара, не DXY. Данные разных частот нельзя сравнивать без учёта дат публикации. Это не торговый сигнал.</p>
 </section>
 
-<section class="card jarvis" id="jarvis-panel" aria-labelledby="jarvis-title">
+
+<section class="card" id="economic-calendar" style="margin-top:18px">
+ <h2>ЭКОНОМИЧЕСКИЙ КАЛЕНДАРЬ И РИСК СОБЫТИЙ</h2>
+ <p class="muted">Проверка временных окон по событиям с указанным источником. Пока календарные расписания вводятся вручную; автоматическая загрузка не подключена.</p>
+ <div id="calendar-sources" class="jarvis-log" role="status" aria-live="polite">Загрузка каталога официальных источников…</div>
+ <label style="display:block;margin-top:12px">События · JSON<textarea id="calendar-events" rows="8" style="display:block;width:100%;margin-top:6px;background:#08121d;border:1px solid var(--line);border-radius:7px;padding:10px;color:var(--text);font:13px ui-monospace,monospace">[
+  {
+    "event_id":"US-CPI-EXAMPLE",
+    "title":"Пример релиза CPI США — замени на подтверждённое событие",
+    "country_code":"US",
+    "currencies":["USD"],
+    "category":"inflation",
+    "scheduled_at":"2026-12-18T13:30:00Z",
+    "importance":"high",
+    "status":"scheduled",
+    "source_name":"BLS",
+    "source_url":"https://www.bls.gov/schedule/",
+    "actual":null,
+    "forecast":null,
+    "previous":null
+  }
+]</textarea></label>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:12px">
+  <label>Время оценки UTC<input id="calendar-now" type="datetime-local"></label>
+  <label>Валюты риска<input id="calendar-currencies" type="text" value="USD,EUR"></label>
+  <label>Минут до события<input id="calendar-before" type="number" min="0" max="10080" value="60"></label>
+  <label>Минут после события<input id="calendar-after" type="number" min="0" max="10080" value="30"></label>
+  <label>Минимальная важность<select id="calendar-importance"><option value="high">Высокая</option><option value="medium">Средняя</option><option value="low">Низкая</option></select></label>
+ </div>
+ <button id="calendar-check" type="button" style="margin-top:12px;background:#16476a;border:1px solid #28658f;border-radius:7px;padding:10px 18px;cursor:pointer">Проверить событийный риск</button>
+ <div id="calendar-result" class="jarvis-log" role="status" aria-live="polite">Добавь подтверждённые события и проверь окно риска.</div>
+ <p class="jarvis-note">Временное окно — предупреждение, не прогноз волатильности и не сигнал BUY/SELL. События-примеры необходимо заменить на подтверждённое расписание. Все даты должны содержать часовой пояс.</p>
+</section>
+\n<section class="card jarvis" id="jarvis-panel" aria-labelledby="jarvis-title">
   <div class="jarvis-head">
    <div class="jarvis-brand"><div class="jarvis-mark">J</div><div><h2 id="jarvis-title" style="margin:0">JARVIS · ИНТЕЛЛЕКТУАЛЬНЫЙ ПОМОЩНИК</h2><div class="muted">Макроэкономика · Рынки · Аналитика · Управление риском</div></div></div>
    <span class="jarvis-status" id="jarvis-status">● ПРОВЕРКА ПОДКЛЮЧЕНИЯ</span>
@@ -215,7 +248,27 @@ stressButton.addEventListener("click",async function(){
  }catch(error){output.textContent="Ошибка стресс-тестирования: "+error.message;}finally{stressButton.disabled=false;}
 });
 
-const macroDiffButton=document.getElementById("macro-diff-load");
+
+const calendarSources=document.getElementById("calendar-sources");
+try{const response=await fetch("/api/calendar/sources");if(!response.ok)throw new Error("Каталог недоступен");const sources=await response.json();calendarSources.textContent=sources.map(item=>item.name+" ["+item.source_id+"] — "+item.status+"\\n"+item.coverage+"\\n"+item.url).join("\\n\\n");}catch(error){calendarSources.textContent="Не удалось загрузить каталог: "+error.message;}
+const calendarNow=document.getElementById("calendar-now");
+if(calendarNow){const now=new Date();calendarNow.value=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+document.getElementById("calendar-check").addEventListener("click",async function(){
+ const button=this;const output=document.getElementById("calendar-result");button.disabled=true;output.textContent="Проверяются валюты, важность и временные окна…";
+ try{
+  const events=JSON.parse(document.getElementById("calendar-events").value);
+  const localValue=calendarNow.value;if(!localValue)throw new Error("Укажи время оценки");
+  const nowUtc=new Date(localValue).toISOString();
+  const currencies=document.getElementById("calendar-currencies").value.split(",").map(value=>value.trim()).filter(Boolean);
+  const payload={events,now_utc:nowUtc,affected_currencies:currencies,minutes_before:Number(document.getElementById("calendar-before").value),minutes_after:Number(document.getElementById("calendar-after").value),minimum_importance:document.getElementById("calendar-importance").value};
+  const response=await fetch("/api/calendar/risk-check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json();if(!response.ok)throw new Error(Array.isArray(data.detail)?data.detail.map(item=>item.msg).join("; "):data.detail);
+  const lines=["СТАТУС: "+data.status,"СОБЫТИЙ В ОБЛАСТИ ФИЛЬТРА: "+data.events_in_scope,"АКТИВНЫХ ОКОН РИСКА: "+data.active_risk_windows,""];
+  data.events.forEach(item=>lines.push(item.title+" ["+item.importance+"]","Время UTC: "+item.scheduled_at_utc+" | через минут: "+Number(item.minutes_until_event).toFixed(1),"Валюты: "+item.matched_currencies.join(", ")+" | окно: "+(item.risk_window_active?"АКТИВНО":"не активно"),"Источник: "+item.source_name+" — "+item.source_url,""));
+  lines.push("ОГРАНИЧЕНИЯ:",...data.assumptions);output.textContent=lines.join("\\n");
+ }catch(error){output.textContent="Ошибка проверки: "+error.message;}finally{button.disabled=false;}
+});
+\nconst macroDiffButton=document.getElementById("macro-diff-load");
 macroDiffButton.addEventListener("click",async function(){
  const output=document.getElementById("macro-diff-result");macroDiffButton.disabled=true;output.textContent="Сопоставляются официальные наблюдения FRED и ECB…";
  try{
