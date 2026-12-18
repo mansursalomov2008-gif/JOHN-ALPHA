@@ -97,3 +97,12 @@ def test_stress_api_returns_worst_scenario() -> None:
     assert response.status_code == 200
     assert response.json()["worst_scenario"] == "EUR down"
     assert Decimal(response.json()["worst_estimated_pnl"]) == Decimal("-2000")
+
+
+def test_rejects_invalid_position_direction() -> None:
+    with pytest.raises(ValidationError):
+        PortfolioStressRequest.model_validate({
+            "equity": "50000",
+            "positions": [{"symbol": "EURUSD", "direction": "sideways", "notional": "10000"}],
+            "scenarios": [{"name": "Shock", "shocks_percent": {"EURUSD": "-2"}}],
+        })
