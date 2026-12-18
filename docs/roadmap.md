@@ -70,3 +70,14 @@ The repository now contains tested position sizing, portfolio exposure, drawdown
 - [x] Detect result truncation with a sentinel row; expose `truncated=true` rather than silently treating a partial dataset as complete.
 - [x] Add regression test for bounded output and explicit truncation status.
 - [ ] Add per-series completeness and frequency/unit compatibility gates before quantitative regime classification.
+
+
+## Macro dataset quality gates
+
+- [x] Validate required series presence, exact units and declared frequency.
+- [x] Apply caller-declared freshness thresholds to the latest observation period.
+- [x] Detect conflicting latest-period values across sources.
+- [x] Fail closed when the Point-in-Time dataset is truncated.
+- [x] Expose the checks through a dedicated API endpoint.
+- [ ] Add domain-reviewed series registry with approved units, frequencies, freshness thresholds and transformations.
+- [ ] Validate cross-region comparability and release-time provenance before quantitative regime scoring.
