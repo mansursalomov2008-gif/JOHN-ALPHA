@@ -17,6 +17,7 @@ from john_alpha.macro_regime import MacroRegimeRequest, MacroRegimeResult, class
 from john_alpha.fred_macro import FredMacroOverview, fetch_fred_macro_overview
 from john_alpha.ecb_macro import EcbMacroOverview, fetch_ecb_macro_overview
 from john_alpha.macro_comparison import TransatlanticMacroOverview, build_transatlantic_macro_overview
+from john_alpha.event_calendar import EventRiskRequest, EventRiskResult, assess_event_risk, calendar_source_catalog
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -54,6 +55,18 @@ class JarvisChatRequest(BaseModel):
 async def drawdown_guard(request: DrawdownGuardRequest) -> DrawdownGuardResult:
     """Check configured daily, total and trailing drawdown limits."""
     return assess_drawdown_limits(request)
+
+
+@app.get("/api/calendar/sources", tags=["Экономический календарь"])
+async def economic_calendar_sources() -> list[dict[str, str]]:
+    """Return official calendar references; no source is represented as connected."""
+    return calendar_source_catalog()
+
+
+@app.post("/api/calendar/risk-check", response_model=EventRiskResult, tags=["Экономический календарь"])
+async def economic_event_risk_check(request: EventRiskRequest) -> EventRiskResult:
+    """Evaluate time windows for explicitly supplied, source-attributed events."""
+    return assess_event_risk(request)
 
 
 @app.get("/api/macro/transatlantic/overview", response_model=TransatlanticMacroOverview, tags=["Макроаналитика"])
