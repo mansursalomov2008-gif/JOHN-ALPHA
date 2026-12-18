@@ -112,7 +112,14 @@
  <div id="corr-result" class="jarvis-log" role="status" aria-live="polite">Матрица корреляций появится после расчёта.</div>
  <p class="jarvis-note">Выборочная Pearson correlation по введённым данным. Не является прогнозом, причинной связью или полной моделью факторного риска.</p>
 </section>
-\n<section class="card" id="fred-macro" style="margin-top:18px" aria-labelledby="fred-title">
+\n<section class="card" id="ecb-macro" style="margin-top:18px" aria-labelledby="ecb-title">
+ <h2 id="ecb-title" style="margin:0 0 8px;font:22px Georgia">МАКРОЭКОНОМИКА ЕВРОЗОНЫ · ECB</h2>
+ <p class="muted">Официальный ECB Data Portal: справочный курс USD за EUR, HICP еврозоны и ставка депозитного механизма ECB. API не требует ключа.</p>
+ <button id="ecb-load" type="button" style="margin-top:12px;background:#16476a;border:1px solid #28658f;border-radius:7px;padding:10px 18px;cursor:pointer">Загрузить данные ECB</button>
+ <div id="ecb-result" class="jarvis-log" role="status" aria-live="polite" style="margin-top:12px">Данные ECB ещё не загружались.</div>
+ <p class="jarvis-note">Курс ECB — справочный USD per EUR, не брокерская котировка EUR/USD. HICP указан как годовой темп инфляции. Это не торговый сигнал.</p>
+</section>
+<section class="card" id="fred-macro" style="margin-top:18px" aria-labelledby="fred-title">
  <h2 id="fred-title" style="margin:0 0 8px;font:22px Georgia">МАКРОЭКОНОМИЧЕСКИЕ ДАННЫЕ · FRED</h2>
  <p class="muted">Официальные ряды Федерального резервного банка Сент-Луиса. Данные загружаются только при настроенном серверном FRED_API_KEY.</p>
  <button id="fred-load" type="button" style="margin-top:12px;background:#16476a;border:1px solid #28658f;border-radius:7px;padding:10px 18px;cursor:pointer">Загрузить макроданные</button>
@@ -188,6 +195,21 @@ stressButton.addEventListener("click",async function(){
  }catch(error){output.textContent="Ошибка стресс-тестирования: "+error.message;}finally{stressButton.disabled=false;}
 });
 \n
+const ecbButton=document.getElementById("ecb-load");
+ecbButton.addEventListener("click",async function(){
+ const output=document.getElementById("ecb-result");ecbButton.disabled=true;output.textContent="Запрашиваются официальные данные ECB…";
+ try{
+  const response=await fetch("/api/macro/ecb/overview");const data=await response.json();
+  if(!response.ok)throw new Error(data.detail||"Не удалось получить данные ECB");
+  const lines=["СТАТУС: "+data.status,"ВРЕМЯ ПОЛУЧЕНИЯ UTC: "+data.retrieved_at_utc,""];
+  data.series.forEach(item=>{
+   const latest=item.latest_value===null?"нет значения":String(item.latest_value)+" "+item.units;
+   const delta=item.change_from_previous===null?"":" | Δ к предыдущему: "+item.change_from_previous;
+   lines.push(item.label+" ["+item.flow+"/"+item.series_key+"]","Последнее: "+latest+" | период: "+(item.latest_date||"—")+delta,"Источник: "+item.source,"Примечание: "+item.interpretation,"");
+  });
+  lines.push("ОГРАНИЧЕНИЯ:",...data.caveats);output.textContent=lines.join("\n");
+ }catch(error){output.textContent="Ошибка загрузки ECB: "+error.message+"\nПроверь доступность ECB Data Portal.";}finally{ecbButton.disabled=false;}
+});
 const fredButton=document.getElementById("fred-load");
 fredButton.addEventListener("click",async function(){
  const output=document.getElementById("fred-result");fredButton.disabled=true;output.textContent="Запрашиваются официальные ряды FRED…";
