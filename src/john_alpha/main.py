@@ -1,4 +1,5 @@
 """Точка входа API платформы JOHN ALPHA."""
+import asyncio
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -15,6 +16,7 @@ from john_alpha.correlation import CorrelationRequest, CorrelationResult, calcul
 from john_alpha.macro_regime import MacroRegimeRequest, MacroRegimeResult, classify_macro_regime
 from john_alpha.fred_macro import FredMacroOverview, fetch_fred_macro_overview
 from john_alpha.ecb_macro import EcbMacroOverview, fetch_ecb_macro_overview
+from john_alpha.macro_comparison import TransatlanticMacroOverview, build_transatlantic_macro_overview
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -52,6 +54,16 @@ class JarvisChatRequest(BaseModel):
 async def drawdown_guard(request: DrawdownGuardRequest) -> DrawdownGuardResult:
     """Check configured daily, total and trailing drawdown limits."""
     return assess_drawdown_limits(request)
+
+
+@app.get("/api/macro/transatlantic/overview", response_model=TransatlanticMacroOverview, tags=["Макроаналитика"])
+async def transatlantic_macro_overview() -> TransatlanticMacroOverview:
+    """Compare official US and euro-area macro snapshots with explicit date caveats."""
+    fred, ecb = await asyncio.gather(
+        fetch_fred_macro_overview(),
+        fetch_ecb_macro_overview(),
+    )
+    return build_transatlantic_macro_overview(fred, ecb)
 
 
 @app.get("/api/macro/ecb/overview", response_model=EcbMacroOverview, tags=["Макроаналитика"])
