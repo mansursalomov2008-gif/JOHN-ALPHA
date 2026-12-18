@@ -123,3 +123,33 @@ def test_point_in_time_dataset_endpoint_rejects_invalid_series(monkeypatch) -> N
     )
     assert response.status_code == 422
     assert "идентификатор" in response.json()["detail"]
+
+
+def test_macro_history_quality_requires_database(monkeypatch) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    response = client.post(
+        "/api/macro/history/quality",
+        json={
+            "series_ids": ["US_CPI"],
+            "start_period": "2026-01",
+            "end_period": "2026-02",
+            "frequency": "monthly",
+        },
+    )
+    assert response.status_code == 503
+    assert "DATABASE_URL не настроен" in response.json()["detail"]
+
+
+def test_macro_history_quality_rejects_invalid_period_format(monkeypatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://not-used")
+    response = client.post(
+        "/api/macro/history/quality",
+        json={
+            "series_ids": ["US_CPI"],
+            "start_period": "2026-Q1",
+            "end_period": "2026-Q2",
+            "frequency": "monthly",
+        },
+    )
+    assert response.status_code == 422
+    assert "monthly" in response.json()["detail"]
