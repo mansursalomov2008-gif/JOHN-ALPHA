@@ -91,3 +91,14 @@ def test_web_interface_exposes_fred_macro_data_panel() -> None:
     assert 'fetch("/api/macro/fred/overview")' in html
     assert "DTWEXBGS" in html
     assert "не DXY" in html
+
+
+def test_web_interface_exposes_ecb_macro_data_panel() -> None:
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    assert "МАКРОЭКОНОМИКА ЕВРОЗОНЫ · ECB" in html
+    assert 'fetch("/api/macro/ecb/overview")' in html
+    assert "USD per EUR" in html
+    assert "HICP" in html
