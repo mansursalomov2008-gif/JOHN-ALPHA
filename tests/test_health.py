@@ -97,3 +97,29 @@ def test_fred_vintage_ingest_endpoint_requires_api_key(monkeypatch) -> None:
     )
     assert response.status_code == 503
     assert "FRED_API_KEY не настроен" in response.json()["detail"]
+
+
+def test_point_in_time_dataset_endpoint_requires_database(monkeypatch) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    response = client.get(
+        "/api/macro/history/dataset",
+        params=[
+            ("as_of", "2026-11-20T15:00:00Z"),
+            ("series_ids", "US_CPI"),
+        ],
+    )
+    assert response.status_code == 503
+    assert "DATABASE_URL не настроен" in response.json()["detail"]
+
+
+def test_point_in_time_dataset_endpoint_rejects_invalid_series(monkeypatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://not-used")
+    response = client.get(
+        "/api/macro/history/dataset",
+        params=[
+            ("as_of", "2026-11-20T15:00:00Z"),
+            ("series_ids", "US CPI"),
+        ],
+    )
+    assert response.status_code == 422
+    assert "идентификатор" in response.json()["detail"]
