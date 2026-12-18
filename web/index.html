@@ -112,7 +112,8 @@
  <div id="corr-result" class="jarvis-log" role="status" aria-live="polite">Матрица корреляций появится после расчёта.</div>
  <p class="jarvis-note">Выборочная Pearson correlation по введённым данным. Не является прогнозом, причинной связью или полной моделью факторного риска.</p>
 </section>
-\n<section class="card" id="macro-differentials" style="margin-top:18px" aria-labelledby="macro-diff-title">
+
+<section class="card" id="macro-differentials" style="margin-top:18px" aria-labelledby="macro-diff-title">
  <h2 id="macro-diff-title" style="margin:0 0 8px;font:22px Georgia">МАКРОРАЗНИЦА · США VS ЕВРОЗОНА</h2>
  <p class="muted">Сопоставление эффективной ставки Fed со ставкой депозитного механизма ECB и годовой инфляции CPI с HICP. Для загрузки необходим FRED_API_KEY на сервере.</p>
  <button id="macro-diff-load" type="button" style="margin-top:12px;background:#16476a;border:1px solid #28658f;border-radius:7px;padding:10px 18px;cursor:pointer">Рассчитать макроразницу</button>
@@ -150,7 +151,10 @@
  </section>
 \n <p class="notice">Демонстрационный интерфейс: котировки и торговые сигналы не отображаются до подключения и проверки источников.</p>
  <footer class="footer"><span>Сохранение капитала — приоритет. Нет проверенных данных — нет сигнала.</span><span>JOHN ALPHA · Версия 0.1.0</span></footer>
-</main>\n<script>\n(async function(){\n
+</main>
+<script>
+(async function(){
+
  try{
   const response=await fetch("/market-data/status");if(!response.ok)throw new Error("API источников недоступен");
   const providers=await response.json();const byName=Object.fromEntries(providers.map(item=>[item.provider,item]));
@@ -166,7 +170,8 @@
  }catch(error){
   const summary=document.querySelector(".topright .status");summary.textContent="● НЕТ СВЯЗИ С API ИСТОЧНИКОВ";
  }
-\n const status=document.getElementById("jarvis-status");\n const note=document.getElementById("jarvis-note");\n const input=document.getElementById("jarvis-input");\n const send=document.getElementById("jarvis-send");\n const log=document.getElementById("jarvis-log");\n const form=document.getElementById("jarvis-form");\n function addMessage(text,kind){const item=document.createElement("div");item.className="jarvis-message "+kind;item.textContent=text;log.appendChild(item);log.scrollTop=log.scrollHeight;}\n try{const response=await fetch("/api/jarvis/status");if(!response.ok)throw new Error("API недоступен");const data=await response.json();status.textContent=data.model_connected?"● ИИ-ПОДКЛЮЧЁН":"● МОДЕЛЬ ИИ НЕ ПОДКЛЮЧЕНА";note.textContent=data.message;input.disabled=!data.model_connected;send.disabled=!data.model_connected;}catch(error){status.textContent="● НЕТ СВЯЗИ С API";note.textContent="Интерфейс Jarvis доступен, но API не отвечает. Проверь запуск серверной части JOHN ALPHA.";}\n form.addEventListener("submit",async function(event){event.preventDefault();const message=input.value.trim();if(!message)return;addMessage(message,"user");input.value="";send.disabled=true;try{const response=await fetch("/api/jarvis/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});const data=await response.json();if(!response.ok)throw new Error(data.detail||"Запрос не выполнен");addMessage(data.answer||"Ответ получен без текста.","system");}catch(error){addMessage(error.message,"system");}finally{send.disabled=input.disabled;}});\nconst riskButton=document.getElementById("risk-calculate");
+\n const status=document.getElementById("jarvis-status");\n const note=document.getElementById("jarvis-note");\n const input=document.getElementById("jarvis-input");\n const send=document.getElementById("jarvis-send");\n const log=document.getElementById("jarvis-log");\n const form=document.getElementById("jarvis-form");\n function addMessage(text,kind){const item=document.createElement("div");item.className="jarvis-message "+kind;item.textContent=text;log.appendChild(item);log.scrollTop=log.scrollHeight;}\n try{const response=await fetch("/api/jarvis/status");if(!response.ok)throw new Error("API недоступен");const data=await response.json();status.textContent=data.model_connected?"● ИИ-ПОДКЛЮЧЁН":"● МОДЕЛЬ ИИ НЕ ПОДКЛЮЧЕНА";note.textContent=data.message;input.disabled=!data.model_connected;send.disabled=!data.model_connected;}catch(error){status.textContent="● НЕТ СВЯЗИ С API";note.textContent="Интерфейс Jarvis доступен, но API не отвечает. Проверь запуск серверной части JOHN ALPHA.";}\n form.addEventListener("submit",async function(event){event.preventDefault();const message=input.value.trim();if(!message)return;addMessage(message,"user");input.value="";send.disabled=true;try{const response=await fetch("/api/jarvis/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});const data=await response.json();if(!response.ok)throw new Error(data.detail||"Запрос не выполнен");addMessage(data.answer||"Ответ получен без текста.","system");}catch(error){addMessage(error.message,"system");}finally{send.disabled=input.disabled;}});
+const riskButton=document.getElementById("risk-calculate");
 riskButton.addEventListener("click",async function(){
  const value=id=>document.getElementById(id).value;
  const payload={account_equity:value("risk-equity"),risk_percent:value("risk-percent"),entry_price:value("risk-entry"),stop_loss:value("risk-stop"),take_profit:value("risk-target"),contract_value_per_price_unit:value("risk-contract"),direction:value("risk-direction")};
