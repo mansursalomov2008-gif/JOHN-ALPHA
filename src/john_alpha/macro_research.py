@@ -48,9 +48,21 @@ def _latest(observations: list[MacroObservation], series_id: str) -> MacroObserv
     candidates = [item for item in observations if item.series_id == series_id]
     if not candidates:
         return None
-    # Multiple providers remain separate; select the newest observation period,
-    # then the latest vintage for that exact period.
-    return max(candidates, key=lambda item: (item.observation_period, item.vintage_at))
+    # Do not silently choose between competing providers for the newest period.
+    newest_period = max(item.observation_period for item in candidates)
+    newest = [item for item in candidates if item.observation_period == newest_period]
+    if len({item.source_name for item in newest}) > 1:
+        return None
+    return max(newest, key=lambda item: item.vintage_at)
+
+
+def _has_source_conflict(observations: list[MacroObservation], series_id: str) -> bool:
+    candidates = [item for item in observations if item.series_id == series_id]
+    if not candidates:
+        return False
+    newest_period = max(item.observation_period for item in candidates)
+    newest = [item for item in candidates if item.observation_period == newest_period]
+    return len({item.source_name for item in newest}) > 1
 
 
 def _pair(
@@ -64,8 +76,13 @@ def _pair(
     euro = _latest(observations, euro_id)
     compatible = bool(us and euro and us.unit.strip().lower() == euro.unit.strip().lower())
     value = us.value - euro.value if compatible and us and euro else None
+    source_conflict = _has_source_conflict(observations, us_id) or _has_source_conflict(
+        observations, euro_id
+    )
     status = "complete" if value is not None else (
-        "missing_data" if not us or not euro else "unit_mismatch"
+        "source_conflict" if source_conflict else (
+            "missing_data" if not us or not euro else "unit_mismatch"
+        )
     )
     return MacroResearchPair(
         metric=metric,
