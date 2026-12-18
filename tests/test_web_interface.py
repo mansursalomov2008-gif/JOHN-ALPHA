@@ -1,4 +1,10 @@
 from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+import pytest
 
 
 def test_web_interface_is_russian_and_contains_jarvis_panel() -> None:
@@ -113,3 +119,24 @@ def test_web_interface_exposes_transatlantic_macro_differentials() -> None:
     assert 'fetch("/api/macro/transatlantic/overview")' in html
     assert "США минус еврозона" in html
     assert "не является самостоятельным сигналом BUY/SELL EUR/USD" in html
+
+
+def test_embedded_javascript_passes_node_syntax_check() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is not installed in this test environment")
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+    scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
+    assert scripts, "No embedded application script found"
+    with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script_file:
+        script_file.write("\\n".join(scripts))
+        script_file.flush()
+        result = subprocess.run(
+            [node, "--check", script_file.name],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    assert result.returncode == 0, result.stderr
