@@ -81,3 +81,27 @@ async def test_fetch_converts_upstream_http_error_to_502():
         with pytest.raises(HTTPException) as error:
             await fetch_fred_macro_overview("test-key", client=client)
     assert error.value.status_code == 502
+
+
+def test_cpi_year_over_year_uses_same_month_previous_year():
+    observations = []
+    for month in range(1, 14):
+        year = 2025 if month <= 12 else 2026
+        month_number = month if month <= 12 else 1
+        value = "100" if month <= 12 else "103"
+        observations.append({"date": f"{year:04d}-{month_number:02d}-01", "value": value})
+    result = _parse_series("CPI", {"observations": observations})
+    assert result.yoy_base_date == "2025-01-01"
+    assert result.yoy_change_percent == Decimal("3.00")
+
+
+def test_gdp_year_over_year_is_not_assumed_without_same_quarter_prior_year():
+    result = _parse_series("REAL_GDP", {"observations": [
+        {"date": "2026-10-01", "value": "110"},
+        {"date": "2026-07-01", "value": "108"},
+        {"date": "2026-04-01", "value": "106"},
+        {"date": "2026-01-01", "value": "104"},
+        {"date": "2025-10-01", "value": "100"},
+    ]})
+    assert result.yoy_change_percent == Decimal("10.0")
+    assert result.yoy_base_date == "2025-10-01"
