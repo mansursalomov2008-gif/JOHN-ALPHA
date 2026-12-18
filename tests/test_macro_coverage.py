@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 import sys
 from types import SimpleNamespace
 
