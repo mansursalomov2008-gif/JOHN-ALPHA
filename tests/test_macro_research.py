@@ -35,6 +35,7 @@ def test_macro_research_calculates_us_minus_euro_policy_spread():
         euro_inflation_series="EA_HICP_YOY",
     )
     assert report.policy_rate_differential.us_minus_euro == Decimal("2.00")
+    assert report.policy_rate_differential.periods_match is False
     assert report.inflation_differential is not None
     assert report.inflation_differential.us_minus_euro == Decimal("0.9")
     assert report.regime_context == "US_POLICY_RATE_ABOVE_EURO_AREA"
@@ -77,6 +78,7 @@ def test_macro_research_selects_latest_period_and_latest_vintage():
     )
     assert report.policy_rate_differential.us_period == "2026-11"
     assert report.policy_rate_differential.us_value == Decimal("4.0")
+    assert report.policy_rate_differential.periods_match is True
 
 
 def test_macro_research_fails_closed_on_competing_sources_for_latest_period():
