@@ -68,3 +68,65 @@ def test_different_vintages_are_preserved_in_one_batch():
 def test_rejects_non_http_source_url():
     with pytest.raises(ValidationError):
         observation(source_url="file:///tmp/data.csv")
+
+
+def test_reads_macro_history_with_parameterized_filters(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from john_alpha.macro_history import read_macro_observations
+
+    captured = {}
+
+    class Cursor:
+        rowcount = 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def execute(self, query, params):
+            captured["query"] = query
+            captured["params"] = params
+
+        def fetchall(self):
+            return [(
+                "US_CPI", "2026-11", Decimal("326.123"), "index", "BLS",
+                "https://www.bls.gov/",
+                datetime(2026, 12, 18, 13, 30, tzinfo=UTC),
+                datetime(2026, 12, 18, 14, 0, tzinfo=UTC),
+            )]
+
+    class Connection:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def cursor(self):
+            return Cursor()
+
+    monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=lambda url: Connection()))
+    result = read_macro_observations(
+        "postgresql://test",
+        series_id=" us_cpi ",
+        start_period="2026-01",
+        end_period="2026-12",
+        limit=25,
+    )
+
+    assert len(result) == 1
+    assert result[0].series_id == "US_CPI"
+    assert captured["params"] == ("US_CPI", "2026-01", "2026-12", 25)
+    assert "ORDER BY series_id ASC" in captured["query"]
+    assert "LIMIT %s" in captured["query"]
+
+
+def test_rejects_invalid_history_period_filter_before_database_access():
+    from john_alpha.macro_history import read_macro_observations
+
+    with pytest.raises(ValidationError):
+        read_macro_observations("postgresql://unused", start_period="2026-02-30")
