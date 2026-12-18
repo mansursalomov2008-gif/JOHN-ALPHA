@@ -75,3 +75,25 @@ def test_macro_history_ingest_endpoint_requires_database(monkeypatch) -> None:
     )
     assert response.status_code == 503
     assert "данные не сохранены" in response.json()["detail"]
+
+
+def test_fred_vintage_ingest_endpoint_requires_database(monkeypatch) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("FRED_API_KEY", "test-key")
+    response = client.post(
+        "/api/macro/history/fred/CPI",
+        params={"observation_start": "2016-01-01", "observation_end": "2026-12-18"},
+    )
+    assert response.status_code == 503
+    assert "DATABASE_URL не настроен" in response.json()["detail"]
+
+
+def test_fred_vintage_ingest_endpoint_requires_api_key(monkeypatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgresql://not-used")
+    monkeypatch.delenv("FRED_API_KEY", raising=False)
+    response = client.post(
+        "/api/macro/history/fred/CPI",
+        params={"observation_start": "2016-01-01", "observation_end": "2026-12-18"},
+    )
+    assert response.status_code == 503
+    assert "FRED_API_KEY не настроен" in response.json()["detail"]
