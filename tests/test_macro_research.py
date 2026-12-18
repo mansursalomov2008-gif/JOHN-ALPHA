@@ -93,3 +93,22 @@ def test_macro_research_fails_closed_on_competing_sources_for_latest_period():
     assert report.policy_rate_differential.status == "source_conflict"
     assert report.policy_rate_differential.us_minus_euro is None
     assert report.regime_context == "INSUFFICIENT_DATA"
+
+def test_macro_research_rejects_future_vintages_in_snapshot():
+    future = MacroObservation(
+        series_id="US_POLICY",
+        observation_period="2026-11",
+        value=Decimal("4.0"),
+        unit="percent",
+        source_name="official",
+        source_url="https://example.com/data",
+        vintage_at=datetime(2026, 12, 19, tzinfo=UTC),
+        retrieved_at=datetime(2026, 12, 19, tzinfo=UTC),
+    )
+    with pytest.raises(ValueError, match="позже as_of"):
+        build_macro_research_report(
+            as_of=datetime(2026, 12, 18, tzinfo=UTC),
+            observations=[future, obs("EA_POLICY", "2026-11", "2.0")],
+            us_policy_series="US_POLICY",
+            euro_policy_series="EA_POLICY",
+        )
