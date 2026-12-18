@@ -140,3 +140,15 @@ def test_embedded_javascript_passes_node_syntax_check() -> None:
             check=False,
         )
     assert result.returncode == 0, result.stderr
+
+
+
+def test_web_interface_exposes_economic_calendar_and_event_risk() -> None:
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    assert "ЭКОНОМИЧЕСКИЙ КАЛЕНДАРЬ И РИСК СОБЫТИЙ" in html
+    assert 'fetch("/api/calendar/sources")' in html
+    assert 'fetch("/api/calendar/risk-check"' in html
+    assert "Автоматическая загрузка не подключена" in html
