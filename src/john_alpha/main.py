@@ -20,6 +20,7 @@ from john_alpha.macro_comparison import TransatlanticMacroOverview, build_transa
 from john_alpha.event_calendar import EventRiskRequest, EventRiskResult, assess_event_risk, calendar_source_catalog
 from john_alpha.event_intelligence import EventIntelligenceRequest, EventIntelligenceResult, analyze_event_surprise
 from john_alpha.market_reaction import MarketReactionRequest, MarketReactionResult, measure_market_reaction
+from john_alpha.event_study import EventStudyRequest, EventStudyResult, run_event_study
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -81,6 +82,12 @@ async def economic_event_surprise(request: EventIntelligenceRequest) -> EventInt
 async def economic_event_market_reaction(request: MarketReactionRequest) -> MarketReactionResult:
     """Measure an observed price change after an event without asserting causality."""
     return measure_market_reaction(request)
+
+
+@app.post("/api/calendar/event-study", response_model=EventStudyResult, tags=["Макроисследования"])
+async def macro_event_study(request: EventStudyRequest) -> EventStudyResult:
+    """Calculate multi-horizon observed returns; no causal attribution is made."""
+    return run_event_study(request)
 
 
 @app.get("/api/macro/transatlantic/overview", response_model=TransatlanticMacroOverview, tags=["Макроаналитика"])
