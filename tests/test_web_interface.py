@@ -151,4 +151,4 @@ def test_web_interface_exposes_economic_calendar_and_event_risk() -> None:
     assert "ЭКОНОМИЧЕСКИЙ КАЛЕНДАРЬ И РИСК СОБЫТИЙ" in html
     assert 'fetch("/api/calendar/sources")' in html
     assert 'fetch("/api/calendar/risk-check"' in html
-    assert "Автоматическая загрузка не подключена" in html
+    assert "автоматическая загрузка не подключена" in html
