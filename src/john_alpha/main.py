@@ -18,6 +18,7 @@ from john_alpha.fred_macro import FredMacroOverview, fetch_fred_macro_overview
 from john_alpha.ecb_macro import EcbMacroOverview, fetch_ecb_macro_overview
 from john_alpha.macro_comparison import TransatlanticMacroOverview, build_transatlantic_macro_overview
 from john_alpha.event_calendar import EventRiskRequest, EventRiskResult, assess_event_risk, calendar_source_catalog
+from john_alpha.event_intelligence import EventIntelligenceRequest, EventIntelligenceResult, analyze_event_surprise
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -67,6 +68,12 @@ async def economic_calendar_sources() -> list[dict[str, str]]:
 async def economic_event_risk_check(request: EventRiskRequest) -> EventRiskResult:
     """Evaluate time windows for explicitly supplied, source-attributed events."""
     return assess_event_risk(request)
+
+
+@app.post("/api/calendar/surprise", response_model=EventIntelligenceResult, tags=["Экономический календарь"])
+async def economic_event_surprise(request: EventIntelligenceRequest) -> EventIntelligenceResult:
+    """Compare verified published actual with supplied consensus; never infer market direction."""
+    return analyze_event_surprise(request)
 
 
 @app.get("/api/macro/transatlantic/overview", response_model=TransatlanticMacroOverview, tags=["Макроаналитика"])
