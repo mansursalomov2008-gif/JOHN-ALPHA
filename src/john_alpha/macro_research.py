@@ -111,6 +111,14 @@ def build_macro_research_report(
     """Calculate explicit US-minus-euro-area spreads from a PIT snapshot."""
     if as_of.tzinfo is None or as_of.utcoffset() is None:
         raise ValueError("as_of должен содержать часовой пояс")
+    future_vintages = [
+        item for item in observations
+        if item.vintage_at > as_of
+    ]
+    if future_vintages:
+        raise ValueError(
+            "Point-in-Time набор содержит версии, опубликованные позже as_of"
+        )
     if bool(us_inflation_series) != bool(euro_inflation_series):
         raise ValueError("Для инфляционного дифференциала укажите обе серии")
     policy = _pair(
