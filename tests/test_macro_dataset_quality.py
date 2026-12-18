@@ -2,6 +2,9 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from john_alpha.macro_dataset import PointInTimeMacroDataset
+from fastapi.testclient import TestClient
+
+from john_alpha.main import app
 from john_alpha.macro_dataset_quality import (
     MacroDatasetQualityRequest,
     assess_macro_dataset_quality,
@@ -107,3 +110,65 @@ def test_quality_gate_accepts_matching_multi_source_values():
     )
     assert report.ready is True
     assert report.series[0].sources == ["FRED", "Provider B"]
+
+
+
+def test_quality_api_returns_ready_report_for_verified_snapshot(monkeypatch):
+    import john_alpha.main as main
+
+    monkeypatch.setattr(
+        main,
+        "read_point_in_time_macro_dataset",
+        lambda *args, **kwargs: dataset(observation()),
+    )
+    client = TestClient(app)
+    response = client.post(
+        "/api/macro/history/dataset/quality",
+        params={
+            "as_of": "2026-12-18T00:00:00Z",
+            "series_ids": ["FEDFUNDS"],
+            "limit": 100,
+        },
+        json={
+            "requirements": [{
+                "series_id": "FEDFUNDS",
+                "unit": "percent",
+                "frequency": "monthly",
+                "max_age_days": 60,
+            }]
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["ready"] is True
+
+
+def test_quality_api_forces_not_ready_when_dataset_truncated(monkeypatch):
+    import john_alpha.main as main
+
+    partial = dataset(observation())
+    partial.truncated = True
+    monkeypatch.setattr(
+        main,
+        "read_point_in_time_macro_dataset",
+        lambda *args, **kwargs: partial,
+    )
+    client = TestClient(app)
+    response = client.post(
+        "/api/macro/history/dataset/quality",
+        params={
+            "as_of": "2026-12-18T00:00:00Z",
+            "series_ids": ["FEDFUNDS"],
+            "limit": 1,
+        },
+        json={
+            "requirements": [{
+                "series_id": "FEDFUNDS",
+                "unit": "percent",
+                "frequency": "monthly",
+                "max_age_days": 60,
+            }]
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["ready"] is False
+    assert "обрезан лимитом" in response.json()["caveat"]
