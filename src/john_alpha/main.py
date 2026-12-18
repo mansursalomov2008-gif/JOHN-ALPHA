@@ -24,6 +24,7 @@ from john_alpha.market_reaction import MarketReactionRequest, MarketReactionResu
 from john_alpha.event_study import EventStudyRequest, EventStudyResult, run_event_study
 from john_alpha.macro_history import (MacroObservation, MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations, read_macro_observations)
 from john_alpha.fred_vintage_ingest import FredVintageError, ingest_fred_vintage_history
+from john_alpha.macro_dataset import PointInTimeMacroDataset, read_point_in_time_macro_dataset
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -133,6 +134,36 @@ async def get_macro_history(
             start_period=start_period,
             end_period=end_period,
             limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Хранилище макроданных недоступно или миграция не применена.",
+        ) from exc
+
+
+@app.get(
+    "/api/macro/history/dataset",
+    response_model=PointInTimeMacroDataset,
+    tags=["Макроисследования"],
+)
+async def get_point_in_time_macro_dataset(
+    as_of: datetime = Query(..., description="Момент среза в ISO 8601 с часовым поясом"),
+    series_ids: list[str] = Query(..., min_length=1, max_length=50),
+    limit: int = Query(default=5000, ge=1, le=5000),
+) -> PointInTimeMacroDataset:
+    """Build a point-in-time macro snapshot; later revisions are excluded."""
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        raise HTTPException(
+            status_code=503,
+            detail="DATABASE_URL не настроен; point-in-time dataset недоступен.",
+        )
+    try:
+        return read_point_in_time_macro_dataset(
+            database_url, as_of=as_of, series_ids=series_ids, limit=limit
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
