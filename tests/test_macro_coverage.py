@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 import sys
 from types import SimpleNamespace
 
@@ -37,8 +38,8 @@ def test_coverage_report_detects_gaps_and_multiple_sources(monkeypatch):
             captured["query"], captured["params"] = query, params
         def fetchall(self):
             return [
-                ("US_CPI", "2026-01", 1, 2),
-                ("US_CPI", "2026-03", 2, 3),
+                ("US_CPI", "2026-01", 1, 2, datetime(2026, 1, 2, tzinfo=UTC), datetime(2026, 2, 1, tzinfo=UTC)),
+                ("US_CPI", "2026-03", 2, 3, datetime(2026, 3, 2, tzinfo=UTC), datetime(2026, 4, 1, tzinfo=UTC)),
             ]
 
     class Connection:
@@ -63,9 +64,12 @@ def test_coverage_report_detects_gaps_and_multiple_sources(monkeypatch):
     assert item.coverage_percent == 66.67
     assert item.multiple_source_periods == ["2026-03"]
     assert item.vintage_rows == 5
+    assert item.oldest_vintage_at == datetime(2026, 1, 2, tzinfo=UTC)
+    assert item.latest_vintage_at == datetime(2026, 4, 1, tzinfo=UTC)
     assert report.backtest_ready is False
     assert captured["params"] == (["US_CPI"], "2026-01", "2026-03")
     assert "COUNT(DISTINCT source_name)" in captured["query"]
+    assert "MAX(vintage_at)" in captured["query"]
 
 
 def test_complete_coverage_is_backtest_ready_only_for_calendar_presence(monkeypatch):
@@ -74,7 +78,7 @@ def test_complete_coverage_is_backtest_ready_only_for_calendar_presence(monkeypa
         def __exit__(self, *args): return False
         def execute(self, query, params): pass
         def fetchall(self):
-            return [("FEDFUNDS", "2026-01", 1, 1), ("FEDFUNDS", "2026-02", 1, 1)]
+            return [("FEDFUNDS", "2026-01", 1, 1, datetime(2026, 1, 2, tzinfo=UTC), datetime(2026, 1, 2, tzinfo=UTC)), ("FEDFUNDS", "2026-02", 1, 1, datetime(2026, 2, 2, tzinfo=UTC), datetime(2026, 2, 2, tzinfo=UTC))]
 
     class Connection:
         def __enter__(self): return self
