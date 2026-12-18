@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
-_PERIOD = re.compile(r"^\\d{4}-(?:\\d{2}|Q[1-4]|\\d{2}-\\d{2})$")
+_PERIOD = re.compile(r"^\d{4}-(?:\d{2}|Q[1-4]|\d{2}-\d{2})$")
 
 
 class MacroObservation(BaseModel):
@@ -34,7 +34,7 @@ class MacroObservation(BaseModel):
     def validate_period(cls, value: str) -> str:
         if not _PERIOD.fullmatch(value):
             raise ValueError("Период должен быть YYYY-MM, YYYY-Qn или YYYY-MM-DD")
-        if re.fullmatch(r"\\d{4}-Q[1-4]", value):
+        if re.fullmatch(r"\d{4}-Q[1-4]", value):
             return value
         date_format = "%Y-%m" if len(value) == 7 else "%Y-%m-%d"
         try:
