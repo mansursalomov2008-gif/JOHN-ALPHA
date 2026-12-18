@@ -49,3 +49,29 @@ def test_jarvis_rejects_empty_messages() -> None:
     response = client.post("/api/jarvis/chat", json={"message": "   "})
 
     assert response.status_code == 422
+
+
+def test_macro_history_read_endpoint_requires_database(monkeypatch) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    response = client.get("/api/macro/history/observations")
+    assert response.status_code == 503
+    assert "DATABASE_URL не настроен" in response.json()["detail"]
+
+
+def test_macro_history_ingest_endpoint_requires_database(monkeypatch) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    response = client.post(
+        "/api/macro/history/observations",
+        json={"observations": [{
+            "series_id": "US_CPI",
+            "observation_period": "2026-11",
+            "value": "326.1",
+            "unit": "index",
+            "source_name": "BLS",
+            "source_url": "https://www.bls.gov/",
+            "vintage_at": "2026-12-18T13:30:00Z",
+            "retrieved_at": "2026-12-18T14:00:00Z"
+        }]}
+    )
+    assert response.status_code == 503
+    assert "данные не сохранены" in response.json()["detail"]
