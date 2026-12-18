@@ -1,5 +1,5 @@
 """Macro history coverage and quality diagnostics."""
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 import re
 
@@ -26,6 +26,8 @@ class MacroSeriesCoverage(BaseModel):
     last_observed_period: str | None
     multiple_source_periods: list[str]
     vintage_rows: int
+    oldest_vintage_at: datetime | None
+    latest_vintage_at: datetime | None
     status: Literal["complete", "incomplete", "no_data"]
 
 
@@ -122,7 +124,9 @@ def assess_macro_coverage(
     query = """
         SELECT series_id, observation_period,
                COUNT(DISTINCT source_name) AS source_count,
-               COUNT(*) AS vintage_rows
+               COUNT(*) AS vintage_rows,
+               MIN(vintage_at) AS oldest_vintage_at,
+               MAX(vintage_at) AS latest_vintage_at
         FROM macro_observations
         WHERE series_id = ANY(%s)
           AND observation_period >= %s
@@ -135,9 +139,13 @@ def assess_macro_coverage(
             cursor.execute(query, (normalized, request.start_period, request.end_period))
             rows = cursor.fetchall()
 
-    by_series: dict[str, dict[str, tuple[int, int]]] = {key: {} for key in normalized}
-    for series_id, period, source_count, vintage_rows in rows:
-        by_series.setdefault(series_id, {})[period] = (source_count, vintage_rows)
+    by_series: dict[str, dict[str, tuple[int, int, datetime, datetime]]] = {
+        key: {} for key in normalized
+    }
+    for series_id, period, source_count, vintage_rows, oldest_vintage, latest_vintage in rows:
+        by_series.setdefault(series_id, {})[period] = (
+            source_count, vintage_rows, oldest_vintage, latest_vintage
+        )
 
     reports: list[MacroSeriesCoverage] = []
     for series_id in normalized:
@@ -148,6 +156,14 @@ def assess_macro_coverage(
             period for period in observed if stored[period][0] > 1
         ]
         vintage_rows = sum(stored[period][1] for period in observed)
+        vintage_dates = [
+            stamp
+            for period in observed
+            for stamp in (stored[period][2], stored[period][3])
+            if stamp is not None
+        ]
+        oldest_vintage = min(vintage_dates) if vintage_dates else None
+        latest_vintage = max(vintage_dates) if vintage_dates else None
         count = len(observed)
         percent = round(count / len(expected) * 100, 2) if expected else 0.0
         status = "no_data" if count == 0 else ("complete" if not missing else "incomplete")
@@ -161,6 +177,8 @@ def assess_macro_coverage(
             last_observed_period=observed[-1] if observed else None,
             multiple_source_periods=multiple_sources,
             vintage_rows=vintage_rows,
+            oldest_vintage_at=oldest_vintage,
+            latest_vintage_at=latest_vintage,
             status=status,
         ))
 
