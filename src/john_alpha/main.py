@@ -22,7 +22,8 @@ from john_alpha.event_calendar import EventRiskRequest, EventRiskResult, assess_
 from john_alpha.event_intelligence import EventIntelligenceRequest, EventIntelligenceResult, analyze_event_surprise
 from john_alpha.market_reaction import MarketReactionRequest, MarketReactionResult, measure_market_reaction
 from john_alpha.event_study import EventStudyRequest, EventStudyResult, run_event_study
-from john_alpha.macro_history import (MacroObservation, MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations, read_macro_observations)\nfrom john_alpha.fred_vintage_ingest import FredVintageError, ingest_fred_vintage_history
+from john_alpha.macro_history import (MacroObservation, MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations, read_macro_observations)
+from john_alpha.fred_vintage_ingest import FredVintageError, ingest_fred_vintage_history
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
