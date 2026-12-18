@@ -26,6 +26,7 @@ from john_alpha.macro_history import (MacroObservation, MacroObservationBatch, M
 from john_alpha.fred_vintage_ingest import FredVintageError, ingest_fred_vintage_history
 from john_alpha.macro_dataset import PointInTimeMacroDataset, read_point_in_time_macro_dataset
 from john_alpha.macro_coverage import MacroCoverageRequest, MacroCoverageReport, assess_macro_coverage
+from john_alpha.macro_research import MacroResearchRequest, MacroResearchReport, build_macro_research_report
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -261,6 +262,47 @@ async def ecb_macro_overview() -> EcbMacroOverview:
 async def fred_macro_overview() -> FredMacroOverview:
     """Fetch recent official FRED macro observations using server-side credentials."""
     return await fetch_fred_macro_overview()
+
+
+
+@app.post(
+    "/api/macro/research",
+    response_model=MacroResearchReport,
+    tags=["Макроисследования"],
+)
+async def macro_research(request: MacroResearchRequest) -> MacroResearchReport:
+    """Build transparent US/euro-area differentials from a point-in-time macro dataset."""
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        raise HTTPException(
+            status_code=503,
+            detail="DATABASE_URL не настроен; макроисследование недоступно.",
+        )
+    series_ids = [request.us_policy_series, request.euro_policy_series]
+    if request.us_inflation_series and request.euro_inflation_series:
+        series_ids.extend([request.us_inflation_series, request.euro_inflation_series])
+    try:
+        dataset = read_point_in_time_macro_dataset(
+            database_url,
+            as_of=request.as_of,
+            series_ids=series_ids,
+            limit=5000,
+        )
+        return build_macro_research_report(
+            as_of=dataset.as_of,
+            observations=dataset.observations,
+            us_policy_series=request.us_policy_series,
+            euro_policy_series=request.euro_policy_series,
+            us_inflation_series=request.us_inflation_series,
+            euro_inflation_series=request.euro_inflation_series,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Хранилище макроданных недоступно или миграция не применена.",
+        ) from exc
 
 
 @app.post("/api/macro/regime", response_model=MacroRegimeResult, tags=["Макроаналитика"])
