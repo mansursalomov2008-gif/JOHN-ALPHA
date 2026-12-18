@@ -1,5 +1,6 @@
 """Точка входа API платформы JOHN ALPHA."""
 import asyncio
+import os
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -21,6 +22,7 @@ from john_alpha.event_calendar import EventRiskRequest, EventRiskResult, assess_
 from john_alpha.event_intelligence import EventIntelligenceRequest, EventIntelligenceResult, analyze_event_surprise
 from john_alpha.market_reaction import MarketReactionRequest, MarketReactionResult, measure_market_reaction
 from john_alpha.event_study import EventStudyRequest, EventStudyResult, run_event_study
+from john_alpha.macro_history import MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -88,6 +90,25 @@ async def economic_event_market_reaction(request: MarketReactionRequest) -> Mark
 async def macro_event_study(request: EventStudyRequest) -> EventStudyResult:
     """Calculate multi-horizon observed returns; no causal attribution is made."""
     return run_event_study(request)
+
+
+@app.post("/api/macro/history/observations", response_model=MacroObservationIngestResult, tags=["Историческая макробаза"])
+async def ingest_macro_history(request: MacroObservationBatch) -> MacroObservationIngestResult:
+    """Persist source-attributed macro vintages; requires PostgreSQL migration."""
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        raise HTTPException(
+            status_code=503,
+            detail="DATABASE_URL не настроен; исторические данные не сохранены.",
+        )
+    try:
+        return persist_macro_observations(request, database_url)
+    except Exception as exc:
+        # Never expose connection strings, SQL parameters or credentials in API errors.
+        raise HTTPException(
+            status_code=503,
+            detail="Хранилище макроданных недоступно или миграция не применена; данные не сохранены.",
+        ) from exc
 
 
 @app.get("/api/macro/transatlantic/overview", response_model=TransatlanticMacroOverview, tags=["Макроаналитика"])
