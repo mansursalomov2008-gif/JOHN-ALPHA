@@ -302,6 +302,33 @@ macroDiffButton.addEventListener("click",async function(){
   lines.push("МЕТОДОЛОГИЧЕСКИЕ ОГРАНИЧЕНИЯ:",...data.caveats);output.textContent=lines.join("\n");
  }catch(error){output.textContent="Ошибка расчёта: "+error.message+"\nПроверь FRED_API_KEY и доступность обоих источников.";}finally{macroDiffButton.disabled=false;}
 });
+const pitDate=document.getElementById("pit-as-of");
+if(pitDate){const now=new Date();pitDate.value=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+const pitResearchButton=document.getElementById("pit-research-run");
+pitResearchButton.addEventListener("click",async function(){
+ const output=document.getElementById("pit-research-result");
+ pitResearchButton.disabled=true;output.textContent="Формируется Point-in-Time срез и проверяются макродифференциалы…";
+ try{
+  const value=id=>document.getElementById(id).value.trim();
+  if(!value("pit-as-of"))throw new Error("Укажи дату и время среза UTC");
+  const usInflation=value("pit-us-inflation"),euroInflation=value("pit-euro-inflation");
+  if(Boolean(usInflation)!==Boolean(euroInflation))throw new Error("Для сравнения инфляции заполни обе серии или оставь обе пустыми");
+  const payload={as_of:new Date(value("pit-as-of")+"Z").toISOString(),us_policy_series:value("pit-us-policy"),euro_policy_series:value("pit-euro-policy")};
+  if(usInflation&&euroInflation){payload.us_inflation_series=usInflation;payload.euro_inflation_series=euroInflation;}
+  const response=await fetch("/api/macro/research",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json();
+  if(!response.ok)throw new Error(Array.isArray(data.detail)?data.detail.map(item=>item.msg||item).join("; "):data.detail||"Исследование недоступно");
+  const lines=["Срез UTC: "+data.as_of,"Макроконтекст: "+data.regime_context,"Торговый сигнал: "+data.trading_signal,""];
+  const renderPair=(label,item)=>{
+   if(!item)return;
+   lines.push(label+" · "+item.status,"США: "+(item.us_value??"нет данных")+" "+(item.us_unit||"")+" | период: "+(item.us_period||"—")+" | источник: "+(item.us_source||"—"),"Еврозона: "+(item.euro_value??"нет данных")+" "+(item.euro_unit||"")+" | период: "+(item.euro_period||"—")+" | источник: "+(item.euro_source||"—"),"США минус еврозона: "+(item.us_minus_euro??"не рассчитано"),"Метки периодов совпадают: "+(item.periods_match===null?"не определено":item.periods_match?"ДА":"НЕТ"),"");
+  };
+  renderPair("РАЗНИЦА ПРОЦЕНТНЫХ СТАВОК",data.policy_rate_differential);
+  renderPair("РАЗНИЦА ИНФЛЯЦИИ",data.inflation_differential);
+  lines.push("ОГРАНИЧЕНИЯ:",...data.caveats);output.textContent=lines.join("\\n");
+ }catch(error){output.textContent="Ошибка Point-in-Time исследования: "+error.message+"\\nПроверь DATABASE_URL, миграцию и наличие выбранных серий в базе.";}
+ finally{pitResearchButton.disabled=false;}
+});
 const ecbButton=document.getElementById("ecb-load");
 ecbButton.addEventListener("click",async function(){
  const output=document.getElementById("ecb-result");ecbButton.disabled=true;output.textContent="Запрашиваются официальные данные ECB…";
