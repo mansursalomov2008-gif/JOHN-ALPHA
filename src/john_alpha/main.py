@@ -12,6 +12,7 @@ from john_alpha.portfolio_risk import PortfolioRiskRequest, PortfolioRiskResult,
 from john_alpha.drawdown_guard import DrawdownGuardRequest, DrawdownGuardResult, assess_drawdown_limits
 from john_alpha.portfolio_stress import PortfolioStressRequest, PortfolioStressResult, run_portfolio_stress_test
 from john_alpha.correlation import CorrelationRequest, CorrelationResult, calculate_correlation
+from john_alpha.macro_regime import MacroRegimeRequest, MacroRegimeResult, classify_macro_regime
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -49,6 +50,12 @@ class JarvisChatRequest(BaseModel):
 async def drawdown_guard(request: DrawdownGuardRequest) -> DrawdownGuardResult:
     """Check configured daily, total and trailing drawdown limits."""
     return assess_drawdown_limits(request)
+
+
+@app.post("/api/macro/regime", response_model=MacroRegimeResult, tags=["Макроаналитика"])
+async def macro_regime(request: MacroRegimeRequest) -> MacroRegimeResult:
+    """Classify an explicitly supplied qualitative macro snapshot."""
+    return classify_macro_regime(request)
 
 
 @app.post("/api/risk/correlation", response_model=CorrelationResult, tags=["Управление риском"])
