@@ -8,8 +8,9 @@
 
 ## Phase 1 — Reliable data layer
 - [ ] EUR/USD historical and streaming data adapter.
+- [x] ECB Data Portal adapter: euro-area HICP, ECB deposit facility rate and ECB USD-per-EUR reference rate.
 - [ ] Economic-calendar and central-bank event adapter.
-- [ ] DXY and US10Y data sources.
+- [ ] Dedicated DXY source; US10Y available through FRED adapter.
 - [x] Core quote validation, UTC timestamp normalization, freshness checks and provider provenance contracts.
 - [ ] Live provider connectivity, data freshness monitoring and ten-year coverage verification.
 
@@ -43,4 +44,4 @@
 
 ## Current milestone
 
-The repository now contains tested position sizing, portfolio exposure, drawdown guardrails, user-defined linear stress testing and sample correlation analysis, with Russian UI panels. Provider readiness is surfaced from the API, but market feeds, automatic account equity and AI model connectivity are not yet live. No order execution capability exists at this stage.
+The repository now contains tested position sizing, portfolio exposure, drawdown guardrails, user-defined linear stress testing and sample correlation analysis, with Russian UI panels. Provider readiness is surfaced from the API. FRED and ECB read-only adapters are implemented and require live connectivity verification; FX execution feeds, dedicated DXY, automatic account equity and AI model connectivity are not yet live. No order execution capability exists at this stage.
