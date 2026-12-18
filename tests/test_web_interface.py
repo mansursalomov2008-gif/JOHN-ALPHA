@@ -68,3 +68,14 @@ def test_web_interface_exposes_portfolio_stress_testing() -> None:
     assert 'fetch("/api/risk/portfolio/stress"' in html
     assert "ХУДШИЙ СЦЕНАРИЙ:" in html
     assert "Не является прогнозом" in html
+
+
+def test_web_interface_exposes_russian_correlation_analysis() -> None:
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    assert "КОРРЕЛЯЦИОННЫЙ АНАЛИЗ ПОРТФЕЛЯ" in html
+    assert 'fetch("/api/risk/correlation"' in html
+    assert "МАТРИЦА PEARSON CORRELATION" in html
+    assert "Не является прогнозом" in html
