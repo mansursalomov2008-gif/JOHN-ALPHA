@@ -11,6 +11,7 @@ from john_alpha.risk import PositionRiskRequest, PositionRiskResult, calculate_p
 from john_alpha.portfolio_risk import PortfolioRiskRequest, PortfolioRiskResult, assess_portfolio_risk
 from john_alpha.drawdown_guard import DrawdownGuardRequest, DrawdownGuardResult, assess_drawdown_limits
 from john_alpha.portfolio_stress import PortfolioStressRequest, PortfolioStressResult, run_portfolio_stress_test
+from john_alpha.correlation import CorrelationRequest, CorrelationResult, calculate_correlation
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -48,6 +49,12 @@ class JarvisChatRequest(BaseModel):
 async def drawdown_guard(request: DrawdownGuardRequest) -> DrawdownGuardResult:
     """Check configured daily, total and trailing drawdown limits."""
     return assess_drawdown_limits(request)
+
+
+@app.post("/api/risk/correlation", response_model=CorrelationResult, tags=["Управление риском"])
+async def portfolio_correlation(request: CorrelationRequest) -> CorrelationResult:
+    """Calculate sample Pearson correlations from aligned user-supplied returns."""
+    return calculate_correlation(request)
 
 
 @app.post("/api/risk/portfolio/stress", response_model=PortfolioStressResult, tags=["Управление риском"])
