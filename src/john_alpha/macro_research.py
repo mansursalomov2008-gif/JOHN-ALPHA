@@ -31,6 +31,7 @@ class MacroResearchPair(BaseModel):
     euro_unit: str | None
     euro_source: str | None
     us_minus_euro: Decimal | None
+    periods_match: bool | None
     status: str
     interpretation: str
 
@@ -97,6 +98,10 @@ def _pair(
         euro_unit=euro.unit if euro else None,
         euro_source=euro.source_name if euro else None,
         us_minus_euro=value,
+        periods_match=(
+            us.observation_period == euro.observation_period
+            if us is not None and euro is not None else None
+        ),
         status=status,
         interpretation=interpretation,
     )
@@ -149,7 +154,7 @@ def build_macro_research_report(
         regime_context=context,
         caveats=[
             "Используется только переданный Point-in-Time набор; будущие vintages не должны попадать в observations.",
-            "Сравнение выбирает последнее наблюдение отдельно для каждой серии; периоды США и еврозоны могут не совпадать.",
+            "Сравнение выбирает последнее наблюдение отдельно для каждой серии; periods_match показывает только точное совпадение меток периода, но не гарантирует методологическую сопоставимость.",
             "Одинаковая строка unit не гарантирует одинаковую методологию или экономический смысл показателей.",
             "Инфляционный дифференциал допустим только для заранее согласованных годовых темпов, а не для сырых индексов CPI/HICP.",
             "Дифференциалы не учитывают ожидания ставок, реальные доходности, OIS, риск-премии и позиционирование.",
