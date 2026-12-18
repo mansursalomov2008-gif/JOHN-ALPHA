@@ -41,6 +41,8 @@ class FredSeriesResult(BaseModel):
     latest_value: Decimal | None
     latest_date: str | None
     change_from_previous: Decimal | None
+    yoy_change_percent: Decimal | None = None
+    yoy_base_date: str | None = None
 
 
 class FredMacroOverview(BaseModel):
@@ -85,6 +87,23 @@ def _parse_series(key: str, payload: dict[str, Any]) -> FredSeriesResult:
     observations.sort(key=lambda x: x.observation_date, reverse=True)
     latest = observations[0] if observations else None
     previous = observations[1] if len(observations) > 1 else None
+    yoy_change_percent = None
+    yoy_base_date = None
+    if latest and key in {"CPI", "REAL_GDP"}:
+        from datetime import date
+
+        latest_period = date.fromisoformat(latest.observation_date)
+        try:
+            prior_year_period = latest_period.replace(year=latest_period.year - 1)
+        except ValueError:
+            prior_year_period = latest_period.replace(year=latest_period.year - 1, day=28)
+        prior_year = next(
+            (item for item in observations if item.observation_date == prior_year_period.isoformat()),
+            None,
+        )
+        if prior_year and prior_year.value != 0:
+            yoy_change_percent = ((latest.value / prior_year.value) - Decimal("1")) * Decimal("100")
+            yoy_base_date = prior_year.observation_date
     return FredSeriesResult(
         key=key,
         series_id=meta["series_id"],
@@ -95,6 +114,8 @@ def _parse_series(key: str, payload: dict[str, Any]) -> FredSeriesResult:
         latest_value=latest.value if latest else None,
         latest_date=latest.observation_date if latest else None,
         change_from_previous=(latest.value - previous.value) if latest and previous else None,
+        yoy_change_percent=yoy_change_percent,
+        yoy_base_date=yoy_base_date,
     )
 
 
@@ -145,7 +166,7 @@ async def fetch_fred_macro_overview(
         caveats=[
             "Источник: FRED; значения и даты наблюдений возвращаются без подмены источника.",
             "Широкий торгово-взвешенный индекс доллара DTWEXBGS не является индексом DXY.",
-            "Изменение latest minus previous не равно годовому темпу роста или инфляции.",
+            "Годовое изменение CPI и реального GDP рассчитывается только при наличии наблюдения за тот же период предыдущего года.",
             "GDP, CPI и ставки имеют разную частоту публикации; сравнивайте даты и лаги.",
             "Данные FRED не заменяют котировки EUR/USD и не являются торговым сигналом.",
         ],
