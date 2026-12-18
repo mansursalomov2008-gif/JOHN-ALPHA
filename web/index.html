@@ -98,6 +98,20 @@
  <div id="stress-result" class="jarvis-log" role="status" aria-live="polite">Измени параметры при необходимости и запусти сценарный расчёт.</div>
  <p class="jarvis-note">Линейная модель what-if. Не учитывает корреляции, опционы, гэпы, ликвидность, маржу и валютную конвертацию. Не является прогнозом.</p>
 </section>
+\n
+<section class="card" id="correlation-analysis" style="margin-top:18px">
+ <h2>КОРРЕЛЯЦИОННЫЙ АНАЛИЗ ПОРТФЕЛЯ</h2>
+ <p class="muted">Вставь синхронизированные ряды доходностей. Все инструменты должны иметь одинаковую периодичность и число наблюдений.</p>
+ <label style="display:block;margin-top:12px">Ряды доходностей · JSON<textarea id="corr-returns" rows="7" style="display:block;width:100%;margin-top:6px;background:#08121d;border:1px solid var(--line);border-radius:7px;padding:10px;color:var(--text);font:13px ui-monospace,monospace">{
+  "EURUSD":["0.2","-0.1","0.3","0.1","-0.2"],
+  "DXY":["-0.1","0.2","-0.2","-0.05","0.15"],
+  "XAUUSD":["0.1","0.15","-0.05","0.2","-0.1"]
+}</textarea></label>
+ <label style="display:block;margin-top:12px">Порог высокой корреляции<input id="corr-threshold" type="number" min="0.01" max="1" step="0.01" value="0.80"></label>
+ <button id="corr-run" type="button" style="margin-top:12px;background:#16476a;border:1px solid #28658f;border-radius:7px;padding:10px 18px;cursor:pointer">Рассчитать корреляцию</button>
+ <div id="corr-result" class="jarvis-log" role="status" aria-live="polite">Матрица корреляций появится после расчёта.</div>
+ <p class="jarvis-note">Выборочная Pearson correlation по введённым данным. Не является прогнозом, причинной связью или полной моделью факторного риска.</p>
+</section>
 \n<section class="card jarvis" id="jarvis-panel" aria-labelledby="jarvis-title">
   <div class="jarvis-head">
    <div class="jarvis-brand"><div class="jarvis-mark">J</div><div><h2 id="jarvis-title" style="margin:0">JARVIS · ИНТЕЛЛЕКТУАЛЬНЫЙ ПОМОЩНИК</h2><div class="muted">Макроэкономика · Рынки · Аналитика · Управление риском</div></div></div>
@@ -164,6 +178,22 @@ stressButton.addEventListener("click",async function(){
   const rows=data.scenarios.map(item=>item.name+": P/L "+fmt(item.estimated_pnl)+" | Equity после шока "+fmt(item.stressed_equity)+" | "+(item.loss_limit_breached?"ЛИМИТ ПРЕВЫШЕН":"в пределах лимита"));
   output.textContent="ХУДШИЙ СЦЕНАРИЙ: "+data.worst_scenario+"\nОценочный P/L: "+fmt(data.worst_estimated_pnl)+"\nEquity после худшего шока: "+fmt(data.worst_stressed_equity)+"\n\n"+rows.join("\n")+"\n\n"+data.warnings.join("\n");
  }catch(error){output.textContent="Ошибка стресс-тестирования: "+error.message;}finally{stressButton.disabled=false;}
+});
+\n
+const corrButton=document.getElementById("corr-run");
+corrButton.addEventListener("click",async function(){
+ const output=document.getElementById("corr-result");corrButton.disabled=true;output.textContent="Рассчитывается матрица корреляций…";
+ try{
+  const returns=JSON.parse(document.getElementById("corr-returns").value);
+  const payload={returns,high_correlation_threshold:document.getElementById("corr-threshold").value};
+  const response=await fetch("/api/risk/correlation",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json();if(!response.ok)throw new Error(Array.isArray(data.detail)?data.detail.map(x=>x.msg).join("; "):data.detail);
+  const lines=["НАБЛЮДЕНИЙ: "+data.observations,"МАТРИЦА PEARSON CORRELATION"];
+  data.symbols.forEach(symbol=>lines.push(symbol+": "+data.symbols.map(other=>other+" "+Number(data.correlation_matrix[symbol][other]).toFixed(3)).join(" | ")));
+  lines.push("\nПАРЫ С ВЫСОКОЙ КОРРЕЛЯЦИЕЙ:");
+  if(data.high_correlation_pairs.length){data.high_correlation_pairs.forEach(pair=>lines.push(pair.symbol_a+" / "+pair.symbol_b+": "+Number(pair.correlation).toFixed(3)));}else{lines.push("Пар выше заданного порога не найдено.");}
+  lines.push("\n"+data.warnings.join("\n"));output.textContent=lines.join("\n");
+ }catch(error){output.textContent="Ошибка корреляционного анализа: "+error.message;}finally{corrButton.disabled=false;}
 });
 \n const tabs=document.querySelectorAll(".tabs button");tabs.forEach(function(tab){tab.addEventListener("click",function(){tabs.forEach(function(item){item.classList.remove("selected");});tab.classList.add("selected");});});\n})();\n</script>
 </div>
