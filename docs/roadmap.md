@@ -63,3 +63,10 @@ The repository now contains tested position sizing, portfolio exposure, drawdown
 - [x] Surface contradictory risk sentiment and financial-conditions inputs as `MIXED` instead of forcing a Risk-On/Risk-Off label.
 - [x] Add regression tests for conflicting inputs, UTC validation and blank source labels.
 - [ ] Replace manual qualitative inputs with a point-in-time quantitative regime pipeline after source registry, units, frequency alignment, vintage timing and data-quality gates are implemented.
+
+
+## Point-in-Time dataset integrity
+
+- [x] Detect result truncation with a sentinel row; expose `truncated=true` rather than silently treating a partial dataset as complete.
+- [x] Add regression test for bounded output and explicit truncation status.
+- [ ] Add per-series completeness and frequency/unit compatibility gates before quantitative regime classification.
