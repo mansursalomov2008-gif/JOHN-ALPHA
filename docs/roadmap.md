@@ -13,6 +13,7 @@
 - [x] Core quote validation, UTC timestamp normalization, freshness checks and provider provenance contracts.\n- [ ] Live provider connectivity, data freshness monitoring and ten-year coverage verification.
 
 ## Phase 2 — Research and analytics
+- [x] Rule-based Macro Regime Engine API from explicit analyst inputs; no fabricated live data.
 - [ ] Macro regime dashboard.
 - [ ] D1/H4/H1 context and M15 market-structure calculations.
 - [ ] Liquidity/BOS/CHoCH/FVG research components.
