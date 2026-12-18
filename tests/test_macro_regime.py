@@ -50,14 +50,39 @@ def test_mixed_snapshot_does_not_force_direction():
     assert result.regime == "MIXED"
 
 
+def test_conflicting_risk_sentiment_and_conditions_return_mixed():
+    result = classify_macro_regime(
+        snapshot(risk_sentiment="risk_on", financial_conditions="tightening")
+    )
+    assert result.risk_environment == "MIXED"
+    assert any("конфликтующие сигналы" in item for item in result.caveats)
+
+
+def test_risk_off_with_easing_conditions_returns_mixed():
+    result = classify_macro_regime(
+        snapshot(risk_sentiment="risk_off", financial_conditions="easing")
+    )
+    assert result.risk_environment == "MIXED"
+
+
 def test_rejects_timestamp_without_timezone():
     with pytest.raises(ValidationError):
         snapshot(as_of_utc="2026-12-18T09:00:00")
 
 
+def test_rejects_non_utc_timestamp():
+    with pytest.raises(ValidationError):
+        snapshot(as_of_utc="2026-12-18T14:00:00+05:00")
+
+
 def test_rejects_unknown_enum_value():
     with pytest.raises(ValidationError):
         snapshot(growth="booming")
+
+
+def test_rejects_blank_source():
+    with pytest.raises(ValidationError):
+        snapshot(sources=["  "])
 
 
 def test_api_returns_transparent_macro_regime():
