@@ -1,5 +1,6 @@
 """Transparent what-if portfolio stress testing from explicit user shocks."""
 from decimal import Decimal
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -7,7 +8,7 @@ class StressPosition(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     symbol: str = Field(min_length=1, max_length=32)
-    direction: str
+    direction: Literal["long", "short"]
     notional: Decimal = Field(gt=0)
 
 
@@ -83,10 +84,7 @@ def run_portfolio_stress_test(request: PortfolioStressRequest) -> PortfolioStres
         impacts: dict[str, Decimal] = {}
         for position in request.positions:
             symbol = position.symbol.strip().upper()
-            direction = position.direction.strip().lower()
-            if direction not in {"long", "short"}:
-                raise ValueError("position direction must be 'long' or 'short'")
-            sign = Decimal("1") if direction == "long" else Decimal("-1")
+            sign = Decimal("1") if position.direction == "long" else Decimal("-1")
             impacts[symbol] = position.notional * scenario.shocks_percent[symbol] / Decimal("100") * sign
         pnl = sum(impacts.values(), Decimal("0"))
         stressed_equity = request.equity + pnl
