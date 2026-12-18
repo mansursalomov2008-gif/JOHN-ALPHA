@@ -63,7 +63,7 @@
 <div id="risk-result" class="jarvis-log" role="status" aria-live="polite">Введи параметры и нажми «Рассчитать риск».</div>
 <p class="jarvis-note">Стоимость контракта проверь по спецификации брокера и валюте счёта. Комиссии, спред, свопы, проскальзывание и гэпы не включены.</p>
 </section>
-\n
+
 <section class="card" id="drawdown-guard" style="margin-top:18px">
  <h2>КОНТРОЛЬ ПРОСАДКИ И ЛИМИТОВ СЧЁТА</h2>
  <p class="muted">Проверка дневного убытка, общего убытка и просадки от максимума капитала. Лимиты настраиваются вручную.</p>
@@ -80,7 +80,7 @@
  <div id="guard-result" class="jarvis-log" role="status" aria-live="polite">Введи актуальные значения счёта и нажми «Проверить лимиты».</div>
  <p class="jarvis-note">Это предупреждающий модуль, а не блокировка MT5. Проверь правила своей проп-фирмы, часовой пояс и метод расчёта просадки. Автоматического подключения к счёту пока нет.</p>
 </section>
-\n
+
 <section class="card" id="portfolio-stress" style="margin-top:18px">
  <h2>СЦЕНАРНОЕ СТРЕСС-ТЕСТИРОВАНИЕ ПОРТФЕЛЯ</h2>
  <p class="muted">Задай позиции и рыночные шоки в процентах. Положительный шок означает рост цены инструмента, отрицательный — падение.</p>
@@ -98,7 +98,7 @@
  <div id="stress-result" class="jarvis-log" role="status" aria-live="polite">Измени параметры при необходимости и запусти сценарный расчёт.</div>
  <p class="jarvis-note">Линейная модель what-if. Не учитывает корреляции, опционы, гэпы, ликвидность, маржу и валютную конвертацию. Не является прогнозом.</p>
 </section>
-\n
+
 <section class="card" id="correlation-analysis" style="margin-top:18px">
  <h2>КОРРЕЛЯЦИОННЫЙ АНАЛИЗ ПОРТФЕЛЯ</h2>
  <p class="muted">Вставь синхронизированные ряды доходностей. Все инструменты должны иметь одинаковую периодичность и число наблюдений.</p>
@@ -149,7 +149,7 @@
   </form>
   <p class="jarvis-note" id="jarvis-note">Состояние подключения проверяется через API. Отправка запросов станет доступна после настройки провайдера ИИ.</p>
  </section>
-\n <p class="notice">Демонстрационный интерфейс: котировки и торговые сигналы не отображаются до подключения и проверки источников.</p>
+ <p class="notice">Демонстрационный интерфейс: котировки и торговые сигналы не отображаются до подключения и проверки источников.</p>
  <footer class="footer"><span>Сохранение капитала — приоритет. Нет проверенных данных — нет сигнала.</span><span>JOHN ALPHA · Версия 0.1.0</span></footer>
 </main>
 <script>
@@ -170,7 +170,7 @@
  }catch(error){
   const summary=document.querySelector(".topright .status");summary.textContent="● НЕТ СВЯЗИ С API ИСТОЧНИКОВ";
  }
-\n const status=document.getElementById("jarvis-status");
+ const status=document.getElementById("jarvis-status");
  const note=document.getElementById("jarvis-note");
  const input=document.getElementById("jarvis-input");
  const send=document.getElementById("jarvis-send");
@@ -188,7 +188,7 @@ riskButton.addEventListener("click",async function(){
  output.textContent="Риск: "+Number(data.risk_amount).toFixed(2)+"\nРазмер позиции: "+Number(data.position_units).toFixed(4)+" лота/единицы контракта\nПотенциальный убыток: "+Number(data.potential_loss).toFixed(2)+"\nПотенциальная прибыль: "+Number(data.potential_profit).toFixed(2)+"\nRisk/Reward: 1:"+Number(data.risk_reward_ratio).toFixed(2)+"\n\n"+data.assumptions.join("\n");
  }catch(error){output.textContent="Ошибка расчёта: "+error.message;}finally{riskButton.disabled=false;}
 });
-\n 
+ 
 const guardButton=document.getElementById("guard-check");
 guardButton.addEventListener("click",async function(){
  const value=id=>document.getElementById(id).value;
@@ -199,7 +199,7 @@ guardButton.addEventListener("click",async function(){
  output.textContent=(data.status==="TRADING_ALLOWED"?"СТАТУС: ТОРГОВЛЯ РАЗРЕШЕНА":"СТАТУС: ТОРГОВЛЯ ЗАБЛОКИРОВАНА ПО ЛИМИТАМ")+"\nДневной убыток: "+fmt(data.daily_loss_amount)+" ("+fmt(data.daily_loss_percent)+"%)\nОбщий убыток: "+fmt(data.total_loss_amount)+" ("+fmt(data.total_loss_percent)+"%)\nПросадка от максимума: "+fmt(data.trailing_drawdown_amount)+" ("+fmt(data.trailing_drawdown_percent)+"%)\n\n"+data.warnings.join("\n");
  }catch(error){output.textContent="Ошибка проверки: "+error.message;}finally{guardButton.disabled=false;}
 });
-\n
+
 const stressButton=document.getElementById("stress-run");
 stressButton.addEventListener("click",async function(){
  const output=document.getElementById("stress-result");stressButton.disabled=true;output.textContent="Выполняется сценарное моделирование…";
@@ -214,7 +214,7 @@ stressButton.addEventListener("click",async function(){
   output.textContent="ХУДШИЙ СЦЕНАРИЙ: "+data.worst_scenario+"\nОценочный P/L: "+fmt(data.worst_estimated_pnl)+"\nEquity после худшего шока: "+fmt(data.worst_stressed_equity)+"\n\n"+rows.join("\n")+"\n\n"+data.warnings.join("\n");
  }catch(error){output.textContent="Ошибка стресс-тестирования: "+error.message;}finally{stressButton.disabled=false;}
 });
-\n
+
 const macroDiffButton=document.getElementById("macro-diff-load");
 macroDiffButton.addEventListener("click",async function(){
  const output=document.getElementById("macro-diff-result");macroDiffButton.disabled=true;output.textContent="Сопоставляются официальные наблюдения FRED и ECB…";
@@ -279,7 +279,8 @@ corrButton.addEventListener("click",async function(){
   lines.push("\n"+data.warnings.join("\n"));output.textContent=lines.join("\n");
  }catch(error){output.textContent="Ошибка корреляционного анализа: "+error.message;}finally{corrButton.disabled=false;}
 });
-\n const tabs=document.querySelectorAll(".tabs button");tabs.forEach(function(tab){tab.addEventListener("click",function(){tabs.forEach(function(item){item.classList.remove("selected");});tab.classList.add("selected");});});
-})();\n</script>
+ const tabs=document.querySelectorAll(".tabs button");tabs.forEach(function(tab){tab.addEventListener("click",function(){tabs.forEach(function(item){item.classList.remove("selected");});tab.classList.add("selected");});});
+})();
+</script>
 </div>
 </body></html>
