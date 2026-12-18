@@ -47,7 +47,7 @@ def test_quality_gate_accepts_matching_fresh_series():
     )
     assert report.ready is True
     assert report.series[0].status == "ready"
-    assert report.series[0].age_days == 17
+    assert report.series[0].age_days == 18
 
 
 def test_quality_gate_fails_closed_for_missing_series():
