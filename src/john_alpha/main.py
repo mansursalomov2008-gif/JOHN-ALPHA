@@ -25,6 +25,7 @@ from john_alpha.event_study import EventStudyRequest, EventStudyResult, run_even
 from john_alpha.macro_history import (MacroObservation, MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations, read_macro_observations)
 from john_alpha.fred_vintage_ingest import FredVintageError, ingest_fred_vintage_history
 from john_alpha.macro_dataset import PointInTimeMacroDataset, read_point_in_time_macro_dataset
+from john_alpha.macro_coverage import MacroCoverageRequest, MacroCoverageReport, assess_macro_coverage
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -165,6 +166,30 @@ async def get_point_in_time_macro_dataset(
         return read_point_in_time_macro_dataset(
             database_url, as_of=as_of, series_ids=series_ids, limit=limit
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Хранилище макроданных недоступно или миграция не применена.",
+        ) from exc
+
+
+@app.post(
+    "/api/macro/history/quality",
+    response_model=MacroCoverageReport,
+    tags=["Контроль качества данных"],
+)
+async def macro_history_quality(request: MacroCoverageRequest) -> MacroCoverageReport:
+    """Audit expected calendar coverage before historical research."""
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        raise HTTPException(
+            status_code=503,
+            detail="DATABASE_URL не настроен; аудит исторического покрытия недоступен.",
+        )
+    try:
+        return assess_macro_coverage(database_url, request=request)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
