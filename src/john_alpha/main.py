@@ -10,6 +10,7 @@ from john_alpha.market_data.router import router as market_data_router
 from john_alpha.risk import PositionRiskRequest, PositionRiskResult, calculate_position_risk
 from john_alpha.portfolio_risk import PortfolioRiskRequest, PortfolioRiskResult, assess_portfolio_risk
 from john_alpha.drawdown_guard import DrawdownGuardRequest, DrawdownGuardResult, assess_drawdown_limits
+from john_alpha.portfolio_stress import PortfolioStressRequest, PortfolioStressResult, run_portfolio_stress_test
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -47,6 +48,12 @@ class JarvisChatRequest(BaseModel):
 async def drawdown_guard(request: DrawdownGuardRequest) -> DrawdownGuardResult:
     """Check configured daily, total and trailing drawdown limits."""
     return assess_drawdown_limits(request)
+
+
+@app.post("/api/risk/portfolio/stress", response_model=PortfolioStressResult, tags=["Управление риском"])
+async def portfolio_stress(request: PortfolioStressRequest) -> PortfolioStressResult:
+    """Run user-defined what-if market shocks against declared positions."""
+    return run_portfolio_stress_test(request)
 
 
 @app.post("/api/risk/portfolio", response_model=PortfolioRiskResult, tags=["Управление риском"])
