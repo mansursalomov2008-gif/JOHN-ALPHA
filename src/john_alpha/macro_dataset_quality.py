@@ -1,4 +1,5 @@
 """Fail-closed quality gates for point-in-time macro regime inputs."""
+from calendar import monthrange
 from datetime import date, datetime
 from typing import Literal
 
@@ -52,9 +53,7 @@ def _period_end(value: str, frequency: Frequency) -> date:
             raise ValueError("Для monthly ожидается YYYY-MM")
         if parsed.month == 12:
             return date(parsed.year, 12, 31)
-        return date(parsed.year, parsed.month + 1, 1).fromordinal(
-            date(parsed.year, parsed.month + 1, 1).toordinal() - 1
-        )
+        return date(parsed.year, parsed.month, monthrange(parsed.year, parsed.month)[1])
     if frequency == "quarterly":
         if len(value) != 7 or value[4:6] != "-Q" or value[-1] not in "1234":
             raise ValueError("Для quarterly ожидается YYYY-Qn")
@@ -62,7 +61,7 @@ def _period_end(value: str, frequency: Frequency) -> date:
         month = quarter * 3
         if month == 12:
             return date(year, 12, 31)
-        return date(year, month + 1, 1).fromordinal(date(year, month + 1, 1).toordinal() - 1)
+        return date(year, month, monthrange(year, month)[1])
     if len(value) != 10:
         raise ValueError("Для daily ожидается YYYY-MM-DD")
     return date.fromisoformat(value)
@@ -80,6 +79,7 @@ def assess_macro_dataset_quality(
         series_id = requirement.series_id.strip().upper()
         rows = [item for item in dataset.observations if item.series_id == series_id]
         issues: list[str] = []
+        age_days: int | None = None
         if not rows:
             reports.append(MacroSeriesQuality(
                 series_id=series_id, status="missing",
@@ -134,8 +134,6 @@ def assess_macro_dataset_quality(
             else:
                 status = "ready"
 
-        if "age_days" not in locals():
-            age_days = None
         reports.append(MacroSeriesQuality(
             series_id=series_id,
             status=status,
@@ -146,7 +144,6 @@ def assess_macro_dataset_quality(
             sources=sorted({item.source_name for item in rows}),
             issues=issues,
         ))
-        age_days = None
 
     return MacroDatasetQualityReport(
         as_of=dataset.as_of,
