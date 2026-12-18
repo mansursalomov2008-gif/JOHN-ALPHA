@@ -79,3 +79,15 @@ def test_web_interface_exposes_russian_correlation_analysis() -> None:
     assert 'fetch("/api/risk/correlation"' in html
     assert "МАТРИЦА PEARSON CORRELATION" in html
     assert "Не является прогнозом" in html
+
+
+
+def test_web_interface_exposes_fred_macro_data_panel() -> None:
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    assert "МАКРОЭКОНОМИЧЕСКИЕ ДАННЫЕ · FRED" in html
+    assert 'fetch("/api/macro/fred/overview")' in html
+    assert "DTWEXBGS" in html
+    assert "не DXY" in html
