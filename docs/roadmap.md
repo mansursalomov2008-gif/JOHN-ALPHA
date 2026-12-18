@@ -16,6 +16,7 @@
 
 ## Phase 2 — Research and analytics
 - [x] Rule-based Macro Regime Engine API from explicit analyst inputs; no fabricated live data.
+- [x] US vs Euro Area policy-rate and inflation differential API + Russian UI, with observation-date caveats.
 - [ ] Macro regime dashboard.
 - [ ] D1/H4/H1 context and M15 market-structure calculations.
 - [ ] Liquidity/BOS/CHoCH/FVG research components.
@@ -44,4 +45,4 @@
 
 ## Current milestone
 
-The repository now contains tested position sizing, portfolio exposure, drawdown guardrails, user-defined linear stress testing and sample correlation analysis, with Russian UI panels. Provider readiness is surfaced from the API. FRED and ECB read-only adapters are implemented and require live connectivity verification; FX execution feeds, dedicated DXY, automatic account equity and AI model connectivity are not yet live. No order execution capability exists at this stage.
+The repository now contains tested position sizing, portfolio exposure, drawdown guardrails, user-defined linear stress testing and sample correlation analysis, with Russian UI panels. Provider readiness is surfaced from the API. FRED and ECB read-only adapters and a US-versus-euro-area differential endpoint are implemented; FRED requires a server API key and both providers require live connectivity verification; FX execution feeds, dedicated DXY, automatic account equity and AI model connectivity are not yet live. No order execution capability exists at this stage.
