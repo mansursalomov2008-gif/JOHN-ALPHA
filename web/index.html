@@ -268,7 +268,8 @@ document.getElementById("calendar-check").addEventListener("click",async functio
   lines.push("ОГРАНИЧЕНИЯ:",...data.assumptions);output.textContent=lines.join("\\n");
  }catch(error){output.textContent="Ошибка проверки: "+error.message;}finally{button.disabled=false;}
 });
-\nconst macroDiffButton=document.getElementById("macro-diff-load");
+
+const macroDiffButton=document.getElementById("macro-diff-load");
 macroDiffButton.addEventListener("click",async function(){
  const output=document.getElementById("macro-diff-result");macroDiffButton.disabled=true;output.textContent="Сопоставляются официальные наблюдения FRED и ECB…";
  try{
