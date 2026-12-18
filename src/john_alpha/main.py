@@ -14,6 +14,7 @@ from john_alpha.portfolio_stress import PortfolioStressRequest, PortfolioStressR
 from john_alpha.correlation import CorrelationRequest, CorrelationResult, calculate_correlation
 from john_alpha.macro_regime import MacroRegimeRequest, MacroRegimeResult, classify_macro_regime
 from john_alpha.fred_macro import FredMacroOverview, fetch_fred_macro_overview
+from john_alpha.ecb_macro import EcbMacroOverview, fetch_ecb_macro_overview
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -51,6 +52,12 @@ class JarvisChatRequest(BaseModel):
 async def drawdown_guard(request: DrawdownGuardRequest) -> DrawdownGuardResult:
     """Check configured daily, total and trailing drawdown limits."""
     return assess_drawdown_limits(request)
+
+
+@app.get("/api/macro/ecb/overview", response_model=EcbMacroOverview, tags=["Макроаналитика"])
+async def ecb_macro_overview() -> EcbMacroOverview:
+    """Fetch recent official ECB Data Portal observations."""
+    return await fetch_ecb_macro_overview()
 
 
 @app.get("/api/macro/fred/overview", response_model=FredMacroOverview, tags=["Макроаналитика"])
