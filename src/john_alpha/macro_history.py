@@ -90,7 +90,6 @@ def persist_macro_observations(batch: MacroObservationBatch, database_url: str) 
         raise ValueError("DATABASE_URL не настроен")
     try:
         import psycopg
-        from psycopg.types.numeric import Numeric
     except ImportError as exc:  # pragma: no cover - packaging failure path
         raise RuntimeError("Установите зависимости проекта, включая psycopg") from exc
 
