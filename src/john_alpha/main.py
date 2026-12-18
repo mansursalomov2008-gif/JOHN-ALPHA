@@ -19,6 +19,7 @@ from john_alpha.ecb_macro import EcbMacroOverview, fetch_ecb_macro_overview
 from john_alpha.macro_comparison import TransatlanticMacroOverview, build_transatlantic_macro_overview
 from john_alpha.event_calendar import EventRiskRequest, EventRiskResult, assess_event_risk, calendar_source_catalog
 from john_alpha.event_intelligence import EventIntelligenceRequest, EventIntelligenceResult, analyze_event_surprise
+from john_alpha.market_reaction import MarketReactionRequest, MarketReactionResult, measure_market_reaction
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -74,6 +75,12 @@ async def economic_event_risk_check(request: EventRiskRequest) -> EventRiskResul
 async def economic_event_surprise(request: EventIntelligenceRequest) -> EventIntelligenceResult:
     """Compare verified published actual with supplied consensus; never infer market direction."""
     return analyze_event_surprise(request)
+
+
+@app.post("/api/calendar/reaction", response_model=MarketReactionResult, tags=["Экономический календарь"])
+async def economic_event_market_reaction(request: MarketReactionRequest) -> MarketReactionResult:
+    """Measure an observed price change after an event without asserting causality."""
+    return measure_market_reaction(request)
 
 
 @app.get("/api/macro/transatlantic/overview", response_model=TransatlanticMacroOverview, tags=["Макроаналитика"])
