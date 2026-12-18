@@ -45,7 +45,7 @@
 
 ## Current milestone
 
-The repository now contains tested position sizing, portfolio exposure, drawdown guardrails, user-defined linear stress testing and sample correlation analysis, with Russian UI panels. Provider readiness is surfaced from the API. FRED and ECB read-only adapters and a US-versus-euro-area differential endpoint are implemented; FRED requires a server API key and both providers require live connectivity verification; FX execution feeds, dedicated DXY, automatic account equity and AI model connectivity are not yet live. No order execution capability exists at this stage.
+The repository now contains tested position sizing, portfolio exposure, drawdown guardrails, user-defined linear stress testing and sample correlation analysis, with Russian UI panels. Provider readiness is surfaced from the API. FRED and ECB read-only adapters and a US-versus-euro-area differential endpoint are implemented; on-demand FRED/ALFRED vintage ingestion requires FRED_API_KEY, DATABASE_URL and an applied migration; live connectivity and scheduled ingestion remain unverified; FX execution feeds, dedicated DXY, automatic account equity and AI model connectivity are not yet live. No order execution capability exists at this stage.
 \n## Economic calendar milestone\n\nA normalized event contract and risk-window API are implemented. Official BLS, BEA, Federal Reserve and ECB calendar links are catalogued as REFERENCE_ONLY. No calendar scraper, forecast feed or automatic schedule refresh is connected yet. Actual/forecast/previous values remain null unless supplied by a validated provider.\n
 
 ## Macro history milestone
@@ -55,4 +55,4 @@ The repository now contains tested position sizing, portfolio exposure, drawdown
 - [x] Read API with series/date filters, bounded pagination and parameterized SQL.
 - [x] Batch ingestion API with duplicate-vintage protection.
 - [ ] Apply migration in a provisioned PostgreSQL environment and verify durable writes.
-- [ ] Connect FRED/ECB ingestion jobs, preserve provider release vintages and build point-in-time research datasets.
+- [x] On-demand FRED/ALFRED vintage ingestion endpoint using output_type=3, preserving date-level realtime_start vintages.\n- [ ] Scheduled FRED/ECB ingestion jobs, ECB release-time provenance and point-in-time research dataset builder.
