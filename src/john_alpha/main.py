@@ -4,7 +4,7 @@ import os
 from datetime import UTC, datetime
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, StringConstraints
 from typing_extensions import Annotated
 
@@ -22,7 +22,7 @@ from john_alpha.event_calendar import EventRiskRequest, EventRiskResult, assess_
 from john_alpha.event_intelligence import EventIntelligenceRequest, EventIntelligenceResult, analyze_event_surprise
 from john_alpha.market_reaction import MarketReactionRequest, MarketReactionResult, measure_market_reaction
 from john_alpha.event_study import EventStudyRequest, EventStudyResult, run_event_study
-from john_alpha.macro_history import MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations
+from john_alpha.macro_history import (MacroObservation, MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations, read_macro_observations)
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -108,6 +108,37 @@ async def ingest_macro_history(request: MacroObservationBatch) -> MacroObservati
         raise HTTPException(
             status_code=503,
             detail="Хранилище макроданных недоступно или миграция не применена; данные не сохранены.",
+        ) from exc
+
+
+@app.get("/api/macro/history/observations", response_model=list[MacroObservation], tags=["Историческая макробаза"])
+async def get_macro_history(
+    series_id: str | None = Query(default=None, min_length=1, max_length=80),
+    start_period: str | None = Query(default=None, min_length=7, max_length=10),
+    end_period: str | None = Query(default=None, min_length=7, max_length=10),
+    limit: int = Query(default=500, ge=1, le=1000),
+) -> list[MacroObservation]:
+    """Read stored macro vintages; empty database configuration is never treated as live data."""
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        raise HTTPException(
+            status_code=503,
+            detail="DATABASE_URL не настроен; историческая макробаза недоступна.",
+        )
+    try:
+        return read_macro_observations(
+            database_url,
+            series_id=series_id,
+            start_period=start_period,
+            end_period=end_period,
+            limit=limit,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Хранилище макроданных недоступно или миграция не применена.",
         ) from exc
 
 
