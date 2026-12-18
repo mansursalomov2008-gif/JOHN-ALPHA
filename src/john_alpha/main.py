@@ -25,6 +25,7 @@ from john_alpha.event_study import EventStudyRequest, EventStudyResult, run_even
 from john_alpha.macro_history import (MacroObservation, MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations, read_macro_observations)
 from john_alpha.fred_vintage_ingest import FredVintageError, ingest_fred_vintage_history
 from john_alpha.macro_dataset import PointInTimeMacroDataset, read_point_in_time_macro_dataset
+from john_alpha.macro_dataset_quality import (MacroDatasetQualityRequest, MacroDatasetQualityReport, assess_macro_dataset_quality)
 from john_alpha.macro_coverage import MacroCoverageRequest, MacroCoverageReport, assess_macro_coverage
 from john_alpha.macro_research import MacroResearchRequest, MacroResearchReport, build_macro_research_report
 
@@ -296,6 +297,40 @@ async def macro_research(request: MacroResearchRequest) -> MacroResearchReport:
             us_inflation_series=request.us_inflation_series,
             euro_inflation_series=request.euro_inflation_series,
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Хранилище макроданных недоступно или миграция не применена.",
+        ) from exc
+
+
+@app.post(
+    "/api/macro/history/dataset/quality",
+    response_model=MacroDatasetQualityReport,
+    tags=["Макроаналитика"],
+)
+async def macro_dataset_quality(
+    request: MacroDatasetQualityRequest,
+    as_of: datetime = Query(...),
+    series_ids: list[str] = Query(..., min_length=1, max_length=50),
+    limit: int = Query(5000, ge=1, le=5000),
+) -> MacroDatasetQualityReport:
+    """Validate requested macro series against an explicitly supplied PIT snapshot."""
+    database_url = os.getenv("DATABASE_URL", "")
+    try:
+        dataset = read_point_in_time_macro_dataset(
+            database_url,
+            as_of=as_of,
+            series_ids=series_ids,
+            limit=limit,
+        )
+        report = assess_macro_dataset_quality(dataset, request)
+        if dataset.truncated:
+            report.ready = False
+            report.caveat += " Dataset обрезан лимитом; набор нельзя считать полным."
+        return report
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
