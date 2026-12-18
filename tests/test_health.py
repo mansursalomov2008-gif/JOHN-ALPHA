@@ -153,3 +153,17 @@ def test_macro_history_quality_rejects_invalid_period_format(monkeypatch) -> Non
     )
     assert response.status_code == 422
     assert "monthly" in response.json()["detail"]
+
+
+def test_macro_research_endpoint_requires_database(monkeypatch) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    response = client.post(
+        "/api/macro/research",
+        json={
+            "as_of": "2026-12-18T12:00:00Z",
+            "us_policy_series": "FEDFUNDS",
+            "euro_policy_series": "ECB_DEPOSIT_RATE",
+        },
+    )
+    assert response.status_code == 503
+    assert "DATABASE_URL не настроен" in response.json()["detail"]
