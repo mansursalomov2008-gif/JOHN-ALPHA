@@ -10,6 +10,19 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 _PERIOD = re.compile(r"^\d{4}-(?:\d{2}|Q[1-4]|\d{2}-\d{2})$")
 
 
+def validate_observation_period(value: str) -> str:
+    if not _PERIOD.fullmatch(value):
+        raise ValueError("Период должен быть YYYY-MM, YYYY-Qn или YYYY-MM-DD")
+    if re.fullmatch(r"\d{4}-Q[1-4]", value):
+        return value
+    date_format = "%Y-%m" if len(value) == 7 else "%Y-%m-%d"
+    try:
+        datetime.strptime(value, date_format)
+    except ValueError as exc:
+        raise ValueError("Период содержит недопустимую дату") from exc
+    return value
+
+
 class MacroObservation(BaseModel):
     model_config = ConfigDict(extra="forbid")
     series_id: str = Field(min_length=1, max_length=80)
@@ -32,16 +45,7 @@ class MacroObservation(BaseModel):
     @field_validator("observation_period")
     @classmethod
     def validate_period(cls, value: str) -> str:
-        if not _PERIOD.fullmatch(value):
-            raise ValueError("Период должен быть YYYY-MM, YYYY-Qn или YYYY-MM-DD")
-        if re.fullmatch(r"\d{4}-Q[1-4]", value):
-            return value
-        date_format = "%Y-%m" if len(value) == 7 else "%Y-%m-%d"
-        try:
-            datetime.strptime(value, date_format)
-        except ValueError as exc:
-            raise ValueError("Период содержит недопустимую дату") from exc
-        return value
+        return validate_observation_period(value)
 
     @field_validator("value")
     @classmethod
@@ -157,17 +161,7 @@ def read_macro_observations(
         params.append(normalized)
     for field, period in (("observation_period >=", start_period), ("observation_period <=", end_period)):
         if period is not None:
-            # Reuse the same calendar/quarter validation as ingestion.
-            MacroObservation.model_validate({
-                "series_id": "VALIDATION",
-                "observation_period": period,
-                "value": "0",
-                "unit": "validation",
-                "source_name": "validation",
-                "source_url": "https://example.com/",
-                "vintage_at": datetime.now(UTC),
-                "retrieved_at": datetime.now(UTC),
-            })
+            validate_observation_period(period)
             filters.append(f"{field} %s")
             params.append(period)
 
