@@ -13,6 +13,7 @@ from john_alpha.drawdown_guard import DrawdownGuardRequest, DrawdownGuardResult,
 from john_alpha.portfolio_stress import PortfolioStressRequest, PortfolioStressResult, run_portfolio_stress_test
 from john_alpha.correlation import CorrelationRequest, CorrelationResult, calculate_correlation
 from john_alpha.macro_regime import MacroRegimeRequest, MacroRegimeResult, classify_macro_regime
+from john_alpha.fred_macro import FredMacroOverview, fetch_fred_macro_overview
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -50,6 +51,12 @@ class JarvisChatRequest(BaseModel):
 async def drawdown_guard(request: DrawdownGuardRequest) -> DrawdownGuardResult:
     """Check configured daily, total and trailing drawdown limits."""
     return assess_drawdown_limits(request)
+
+
+@app.get("/api/macro/fred/overview", response_model=FredMacroOverview, tags=["Макроаналитика"])
+async def fred_macro_overview() -> FredMacroOverview:
+    """Fetch recent official FRED macro observations using server-side credentials."""
+    return await fetch_fred_macro_overview()
 
 
 @app.post("/api/macro/regime", response_model=MacroRegimeResult, tags=["Макроаналитика"])
