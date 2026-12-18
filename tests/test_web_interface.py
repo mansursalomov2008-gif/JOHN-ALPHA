@@ -102,3 +102,14 @@ def test_web_interface_exposes_ecb_macro_data_panel() -> None:
     assert 'fetch("/api/macro/ecb/overview")' in html
     assert "USD per EUR" in html
     assert "HICP" in html
+
+
+def test_web_interface_exposes_transatlantic_macro_differentials() -> None:
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    assert "МАКРОРАЗНИЦА · США VS ЕВРОЗОНА" in html
+    assert 'fetch("/api/macro/transatlantic/overview")' in html
+    assert "США минус еврозона" in html
+    assert "не является самостоятельным сигналом BUY/SELL EUR/USD" in html
