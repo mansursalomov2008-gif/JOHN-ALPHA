@@ -128,5 +128,5 @@ def test_reads_macro_history_with_parameterized_filters(monkeypatch):
 def test_rejects_invalid_history_period_filter_before_database_access():
     from john_alpha.macro_history import read_macro_observations
 
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValueError, match="недопустимую дату"):
         read_macro_observations("postgresql://unused", start_period="2026-02-30")
