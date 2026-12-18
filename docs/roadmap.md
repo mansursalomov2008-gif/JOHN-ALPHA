@@ -21,7 +21,7 @@
 ## Phase 3 — Risk engine
 - [x] Position sizing and stop-distance calculations (API + Russian UI calculator).
 - [x] Configurable account-level daily, total and trailing drawdown guardrails (API + Russian UI).
-- [x] Deterministic gross/net exposure and stop-risk guardrails.\n- [x] User-defined linear portfolio stress scenarios.\n- [ ] Correlation, factor exposure and nonlinear risk models.
+- [x] Deterministic gross/net exposure and stop-risk guardrails.\n- [x] User-defined linear portfolio stress scenarios.\n- [x] Sample Pearson correlation matrix from aligned user-supplied returns.\n- [ ] Automated factor exposure and nonlinear risk models.
 - [x] Unit tests and edge-case validation for position sizing, portfolio exposure and drawdown guardrails.
 
 ## Phase 4 — Backtesting and reporting
@@ -38,4 +38,4 @@
 
 ## Current milestone
 
-The repository now contains tested position sizing, portfolio exposure, drawdown guardrails and user-defined linear stress testing, with Russian UI panels. Provider readiness is surfaced from the API, but market feeds, automatic account equity and AI model connectivity are not yet live. No order execution capability exists at this stage.
+The repository now contains tested position sizing, portfolio exposure, drawdown guardrails, user-defined linear stress testing and sample correlation analysis, with Russian UI panels. Provider readiness is surfaced from the API, but market feeds, automatic account equity and AI model connectivity are not yet live. No order execution capability exists at this stage.
