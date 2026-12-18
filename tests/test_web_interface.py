@@ -57,3 +57,14 @@ def test_web_interface_loads_real_provider_readiness_from_api() -> None:
     assert "НАСТРОЕН, НО НЕ ПРОВЕРЕН" in html
     assert "ИСТОЧНИКИ:" in html
     assert "НЕТ СВЯЗИ С API ИСТОЧНИКОВ" in html
+
+
+def test_web_interface_exposes_portfolio_stress_testing() -> None:
+    html = (
+        Path(__file__).resolve().parents[1] / "web" / "index.html"
+    ).read_text(encoding="utf-8")
+
+    assert "СЦЕНАРНОЕ СТРЕСС-ТЕСТИРОВАНИЕ ПОРТФЕЛЯ" in html
+    assert 'fetch("/api/risk/portfolio/stress"' in html
+    assert "ХУДШИЙ СЦЕНАРИЙ:" in html
+    assert "Не является прогнозом" in html
