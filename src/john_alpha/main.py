@@ -2,34 +2,83 @@
 import asyncio
 import os
 from datetime import UTC, date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, StringConstraints
-from typing_extensions import Annotated
 
-from john_alpha.market_data.router import router as market_data_router
-from john_alpha.risk import PositionRiskRequest, PositionRiskResult, calculate_position_risk
-from john_alpha.portfolio_risk import PortfolioRiskRequest, PortfolioRiskResult, assess_portfolio_risk
-from john_alpha.drawdown_guard import DrawdownGuardRequest, DrawdownGuardResult, assess_drawdown_limits
-from john_alpha.portfolio_stress import PortfolioStressRequest, PortfolioStressResult, run_portfolio_stress_test
 from john_alpha.correlation import CorrelationRequest, CorrelationResult, calculate_correlation
-from john_alpha.macro_regime import MacroRegimeRequest, MacroRegimeResult, classify_macro_regime
-from john_alpha.fred_macro import FredMacroOverview, fetch_fred_macro_overview
+from john_alpha.drawdown_guard import (
+    DrawdownGuardRequest,
+    DrawdownGuardResult,
+    assess_drawdown_limits,
+)
 from john_alpha.ecb_macro import EcbMacroOverview, fetch_ecb_macro_overview
-from john_alpha.macro_comparison import TransatlanticMacroOverview, build_transatlantic_macro_overview
-from john_alpha.event_calendar import EventRiskRequest, EventRiskResult, assess_event_risk, calendar_source_catalog
-from john_alpha.event_intelligence import EventIntelligenceRequest, EventIntelligenceResult, analyze_event_surprise
-from john_alpha.market_reaction import MarketReactionRequest, MarketReactionResult, measure_market_reaction
+from john_alpha.event_calendar import (
+    EventRiskRequest,
+    EventRiskResult,
+    assess_event_risk,
+    calendar_source_catalog,
+)
+from john_alpha.event_intelligence import (
+    EventIntelligenceRequest,
+    EventIntelligenceResult,
+    analyze_event_surprise,
+)
 from john_alpha.event_study import EventStudyRequest, EventStudyResult, run_event_study
-from john_alpha.macro_history import (MacroObservation, MacroObservationBatch, MacroObservationIngestResult, persist_macro_observations, read_macro_observations)
+from john_alpha.fred_macro import FredMacroOverview, fetch_fred_macro_overview
 from john_alpha.fred_vintage_ingest import FredVintageError, ingest_fred_vintage_history
+from john_alpha.macro_comparison import (
+    TransatlanticMacroOverview,
+    build_transatlantic_macro_overview,
+)
+from john_alpha.macro_coverage import (
+    MacroCoverageReport,
+    MacroCoverageRequest,
+    assess_macro_coverage,
+)
 from john_alpha.macro_dataset import PointInTimeMacroDataset, read_point_in_time_macro_dataset
-from john_alpha.macro_dataset_quality import (MacroDatasetQualityRequest, MacroDatasetQualityReport, assess_macro_dataset_quality)
-from john_alpha.macro_coverage import MacroCoverageRequest, MacroCoverageReport, assess_macro_coverage
-from john_alpha.macro_research import MacroResearchRequest, MacroResearchReport, build_macro_research_report
-from john_alpha.macro_regime_quant import MacroQuantRegimeRequest, MacroQuantRegimeResult, classify_quantitative_macro_regime
+from john_alpha.macro_dataset_quality import (
+    MacroDatasetQualityReport,
+    MacroDatasetQualityRequest,
+    assess_macro_dataset_quality,
+)
+from john_alpha.macro_history import (
+    MacroObservation,
+    MacroObservationBatch,
+    MacroObservationIngestResult,
+    persist_macro_observations,
+    read_macro_observations,
+)
+from john_alpha.macro_regime import MacroRegimeRequest, MacroRegimeResult, classify_macro_regime
+from john_alpha.macro_regime_quant import (
+    MacroQuantRegimeRequest,
+    MacroQuantRegimeResult,
+    classify_quantitative_macro_regime,
+)
+from john_alpha.macro_research import (
+    MacroResearchReport,
+    MacroResearchRequest,
+    build_macro_research_report,
+)
 from john_alpha.macro_series_registry import MacroSeriesDefinition, list_macro_series_registry
+from john_alpha.market_data.router import router as market_data_router
+from john_alpha.market_reaction import (
+    MarketReactionRequest,
+    MarketReactionResult,
+    measure_market_reaction,
+)
+from john_alpha.portfolio_risk import (
+    PortfolioRiskRequest,
+    PortfolioRiskResult,
+    assess_portfolio_risk,
+)
+from john_alpha.portfolio_stress import (
+    PortfolioStressRequest,
+    PortfolioStressResult,
+    run_portfolio_stress_test,
+)
+from john_alpha.risk import PositionRiskRequest, PositionRiskResult, calculate_position_risk
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -155,9 +204,9 @@ async def get_macro_history(
     tags=["Макроисследования"],
 )
 async def get_point_in_time_macro_dataset(
-    as_of: datetime = Query(..., description="Момент среза в ISO 8601 с часовым поясом"),
-    series_ids: list[str] = Query(..., min_length=1, max_length=50),
-    limit: int = Query(default=5000, ge=1, le=5000),
+    as_of: Annotated[datetime, Query(description="Момент среза в ISO 8601 с часовым поясом")],
+    series_ids: Annotated[list[str], Query(min_length=1, max_length=50)],
+    limit: Annotated[int, Query(ge=1, le=5000)] = 5000,
 ) -> PointInTimeMacroDataset:
     """Build a point-in-time macro snapshot; later revisions are excluded."""
     database_url = os.getenv("DATABASE_URL", "").strip()
@@ -210,8 +259,8 @@ async def macro_history_quality(request: MacroCoverageRequest) -> MacroCoverageR
 )
 async def ingest_fred_macro_vintages(
     series_key: str,
-    observation_start: date = Query(...),
-    observation_end: date = Query(...),
+    observation_start: Annotated[date, Query()],
+    observation_end: Annotated[date, Query()],
 ) -> MacroObservationIngestResult:
     """Fetch FRED/ALFRED new and revised observations and persist dated vintages."""
     database_url = os.getenv("DATABASE_URL", "").strip()
@@ -315,9 +364,9 @@ async def macro_research(request: MacroResearchRequest) -> MacroResearchReport:
 )
 async def macro_dataset_quality(
     request: MacroDatasetQualityRequest,
-    as_of: datetime = Query(...),
-    series_ids: list[str] = Query(..., min_length=1, max_length=50),
-    limit: int = Query(5000, ge=1, le=5000),
+    as_of: Annotated[datetime, Query()],
+    series_ids: Annotated[list[str], Query(min_length=1, max_length=50)],
+    limit: Annotated[int, Query(ge=1, le=5000)] = 5000,
 ) -> MacroDatasetQualityReport:
     """Validate requested macro series against an explicitly supplied PIT snapshot."""
     database_url = os.getenv("DATABASE_URL", "")

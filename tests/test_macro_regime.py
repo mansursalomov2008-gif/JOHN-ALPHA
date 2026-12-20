@@ -2,8 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from john_alpha.main import app
 from john_alpha.macro_regime import MacroRegimeRequest, classify_macro_regime
+from john_alpha.main import app
 
 client = TestClient(app)
 

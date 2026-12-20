@@ -7,7 +7,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from john_alpha.macro_dataset import PointInTimeMacroDataset
 
-
 Frequency = Literal["monthly", "quarterly", "daily"]
 
 

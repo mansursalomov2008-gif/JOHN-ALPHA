@@ -12,7 +12,6 @@ from john_alpha.macro_regime_quant import (
     classify_quantitative_macro_regime,
 )
 
-
 AS_OF = datetime(2026, 12, 20, tzinfo=UTC)
 
 
@@ -165,7 +164,8 @@ def test_request_requires_timezone_aware_as_of():
 
 def test_quantitative_regime_api_returns_quality_gated_classification(monkeypatch):
     from fastapi.testclient import TestClient
-    import john_alpha.main as main
+
+    from john_alpha import main
     from john_alpha.main import app
 
     monkeypatch.setenv("DATABASE_URL", "postgresql://test.invalid/test")

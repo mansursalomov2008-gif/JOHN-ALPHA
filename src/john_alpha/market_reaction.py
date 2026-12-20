@@ -64,7 +64,7 @@ class MarketReactionResult(BaseModel):
 
 def measure_market_reaction(request: MarketReactionRequest) -> MarketReactionResult:
     change = request.price_after - request.price_before
-    pct = (change / request.price_before) * Decimal("100")
+    pct = (change / request.price_before) * Decimal(100)
     direction = "up" if change > 0 else "down" if change < 0 else "unchanged"
     descriptions = {
         "up": "Цена инструмента выросла в пределах заданного окна наблюдения.",
@@ -73,7 +73,7 @@ def measure_market_reaction(request: MarketReactionRequest) -> MarketReactionRes
     }
     elapsed = Decimal(str(
         (request.observation_time_utc - request.event_time_utc).total_seconds()
-    )) / Decimal("60")
+    )) / Decimal(60)
     return MarketReactionResult(
         event_id=request.event_id,
         symbol=request.symbol,

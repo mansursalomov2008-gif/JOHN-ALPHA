@@ -14,7 +14,7 @@ def make_request(**overrides):
         "event_time_utc": datetime(2026, 12, 18, 13, 30, tzinfo=UTC),
         "instrument_price_before": Decimal("1.1700"),
         "benchmark_symbol": "DXY",
-        "benchmark_price_before": Decimal("100"),
+        "benchmark_price_before": Decimal(100),
         "quote_convention": "mid",
         "data_source": "test-fixture",
         "observations": [
@@ -70,7 +70,7 @@ def test_requires_timezone_aware_event_time():
 
 def test_rejects_benchmark_fields_without_symbol():
     with pytest.raises(ValidationError):
-        make_request(benchmark_symbol=None, benchmark_price_before=Decimal("100"))
+        make_request(benchmark_symbol=None, benchmark_price_before=Decimal(100))
 
 
 def test_source_and_caveats_are_preserved():

@@ -26,7 +26,7 @@ class MacroIndicatorSpec(BaseModel):
     frequency: Frequency
     max_age_days: int = Field(ge=0, le=3650)
     direction: FactorDirection
-    min_abs_change: Decimal = Field(default=Decimal("0"), ge=0)
+    min_abs_change: Decimal = Field(default=Decimal(0), ge=0)
     lookback_periods: int = Field(default=1, ge=1, le=24)
 
 

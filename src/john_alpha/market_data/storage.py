@@ -3,12 +3,13 @@
 The repository is deliberately explicit: no connection is attempted unless DATABASE_URL
 is configured, and every row retains source and observation-vintage metadata.
 """
-from datetime import date, datetime, timezone
-from decimal import Decimal
-import os
 import json
+import os
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Any
 
+import psycopg
 from pydantic import BaseModel, ConfigDict
 
 
@@ -44,10 +45,6 @@ class PostgresMacroRepository:
     def _connect(self) -> Any:
         if not self.database_url:
             raise StorageNotConfigured("DATABASE_URL is not configured")
-        try:
-            import psycopg
-        except ImportError as exc:
-            raise RuntimeError("Install the project database extra to use PostgreSQL") from exc
         return psycopg.connect(self.database_url)
 
     def initialize(self) -> None:
@@ -82,9 +79,8 @@ class PostgresMacroRepository:
         CREATE INDEX IF NOT EXISTS ix_ecb_observations_series_period
           ON ecb_observations (series_key, period);
         """
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(ddl)
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute(ddl)
 
     def upsert_many(self, records: list[MacroObservationRecord]) -> int:
         """Insert observations idempotently; return number of input records processed."""
@@ -101,11 +97,10 @@ class PostgresMacroRepository:
         """
         rows = [(
             r.series_id, r.observation_date, r.value, r.realtime_start,
-            r.realtime_end, r.source, r.retrieved_at.astimezone(timezone.utc),
+            r.realtime_end, r.source, r.retrieved_at.astimezone(UTC),
         ) for r in records]
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.executemany(sql, rows)
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.executemany(sql, rows)
         return len(rows)
 
     def upsert_ecb_many(self, records: list[ECBObservationRecord]) -> int:
@@ -124,12 +119,11 @@ class PostgresMacroRepository:
         rows = [
             (
                 r.series_key, r.period, r.value, json.dumps(r.dimensions), r.source,
-                r.retrieved_at.astimezone(timezone.utc),
+                r.retrieved_at.astimezone(UTC),
             ) for r in records
         ]
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.executemany(sql, rows)
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.executemany(sql, rows)
         return len(rows)
 
     def count(self, series_id: str | None = None) -> int:
@@ -138,20 +132,18 @@ class PostgresMacroRepository:
         if series_id:
             query += " WHERE series_id = %s"
             params = (series_id,)
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(query, params)
-                row = cur.fetchone()
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute(query, params)
+            row = cur.fetchone()
         return int(row[0])
 
     def health(self) -> dict[str, str]:
         if not self.database_url:
             return {"state": "unconfigured", "detail": "DATABASE_URL is not configured"}
         try:
-            with self._connect() as conn:
-                with conn.cursor() as cur:
-                    cur.execute("SELECT 1")
-                    cur.fetchone()
+            with self._connect() as conn, conn.cursor() as cur:
+                cur.execute("SELECT 1")
+                cur.fetchone()
             return {"state": "connected", "detail": "PostgreSQL connection verified"}
-        except Exception as exc:
+        except psycopg.Error as exc:
             return {"state": "degraded", "detail": f"Database connection failed: {type(exc).__name__}"}

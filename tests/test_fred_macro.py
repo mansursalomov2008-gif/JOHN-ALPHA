@@ -55,7 +55,6 @@ async def test_fetch_uses_fred_series_and_returns_provenance():
 
     def handler(request):
         requested.append(request.url.params["series_id"])
-        series_id = request.url.params["series_id"]
         return httpx.Response(200, json={"observations": [
             {"date": "2026-12-17", "value": "100"},
             {"date": "2026-12-16", "value": "99"},
@@ -68,7 +67,7 @@ async def test_fetch_uses_fred_series_and_returns_provenance():
     assert "DGS10" in requested
     assert "DTWEXBGS" in requested
     assert result.status == "connected"
-    assert result.series[0].latest_value == Decimal("100")
+    assert result.series[0].latest_value == Decimal(100)
     assert any("не является индексом DXY" in item for item in result.caveats)
 
 

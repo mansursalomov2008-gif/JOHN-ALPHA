@@ -1,7 +1,9 @@
 """Offline tests for PostgreSQL persistence boundaries."""
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
+
 import pytest
+
 from john_alpha.market_data.storage import (
     ECBObservationRecord,
     MacroObservationRecord,
@@ -24,7 +26,7 @@ def test_macro_record_preserves_vintage_and_null_value() -> None:
     record = MacroObservationRecord(
         series_id="DGS10", observation_date=date(2025, 1, 2), value=None,
         realtime_start=date(2025, 1, 3), realtime_end=date(9999, 12, 31),
-        source="FRED", retrieved_at=datetime(2025, 1, 4, tzinfo=timezone.utc),
+        source="FRED", retrieved_at=datetime(2025, 1, 4, tzinfo=UTC),
     )
     assert record.value is None
     assert record.realtime_start == date(2025, 1, 3)
@@ -37,7 +39,7 @@ def test_ecb_record_preserves_native_monthly_period_and_dimensions() -> None:
         period="2025-01",
         value=Decimal("1.04"),
         dimensions={"FREQ": "M", "CURRENCY": "USD"},
-        retrieved_at=datetime(2025, 2, 1, tzinfo=timezone.utc),
+        retrieved_at=datetime(2025, 2, 1, tzinfo=UTC),
     )
     assert record.period == "2025-01"
     assert record.dimensions["FREQ"] == "M"

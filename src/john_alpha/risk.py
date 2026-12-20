@@ -15,7 +15,7 @@ class PositionRiskRequest(BaseModel):
     stop_loss: Decimal = Field(gt=0)
     take_profit: Decimal = Field(gt=0)
     contract_value_per_price_unit: Decimal = Field(
-        default=Decimal("1"),
+        default=Decimal(1),
         gt=0,
         description="Account-currency P/L for one price-unit move per position unit",
     )
@@ -59,7 +59,7 @@ class PositionRiskResult(BaseModel):
 def calculate_position_risk(request: PositionRiskRequest) -> PositionRiskResult:
     """Calculate size from stop distance and explicit contract value."""
     try:
-        risk_amount = request.account_equity * request.risk_percent / Decimal("100")
+        risk_amount = request.account_equity * request.risk_percent / Decimal(100)
         stop_distance = abs(request.entry_price - request.stop_loss)
         reward_distance = abs(request.take_profit - request.entry_price)
         risk_per_unit = stop_distance * request.contract_value_per_price_unit

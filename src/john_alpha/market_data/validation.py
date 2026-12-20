@@ -1,6 +1,8 @@
 """Quality and freshness checks for normalized market data."""
 from datetime import UTC, datetime, timedelta
+
 from john_alpha.market_data.models import MarketQuote
+
 
 def quote_age(quote: MarketQuote, *, now: datetime | None = None) -> timedelta:
     evaluated_at = now or datetime.now(UTC)

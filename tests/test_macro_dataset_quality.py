@@ -1,14 +1,14 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from john_alpha.macro_dataset import PointInTimeMacroDataset
 from fastapi.testclient import TestClient
 
-from john_alpha.main import app
+from john_alpha.macro_dataset import PointInTimeMacroDataset
 from john_alpha.macro_dataset_quality import (
     MacroDatasetQualityRequest,
     assess_macro_dataset_quality,
 )
+from john_alpha.main import app
 
 
 def observation(series="FEDFUNDS", period="2026-11", value="4.0", unit="percent", source="FRED"):
@@ -114,7 +114,7 @@ def test_quality_gate_accepts_matching_multi_source_values():
 
 
 def test_quality_api_returns_ready_report_for_verified_snapshot(monkeypatch):
-    import john_alpha.main as main
+    from john_alpha import main
 
     monkeypatch.setattr(
         main,
@@ -143,7 +143,7 @@ def test_quality_api_returns_ready_report_for_verified_snapshot(monkeypatch):
 
 
 def test_quality_api_forces_not_ready_when_dataset_truncated(monkeypatch):
-    import john_alpha.main as main
+    from john_alpha import main
 
     partial = dataset(observation())
     partial.truncated = True

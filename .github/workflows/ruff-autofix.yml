@@ -1,0 +1,36 @@
+name: JOHN ALPHA — Полная проверка качества
+
+on:
+  push:
+    branches:
+      - maintenance/ruff-cleanup
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Линтер, тесты и проверка импорта
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить исходный код
+        uses: actions/checkout@v5
+      - name: Установить Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Установить зависимости
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Проверить синтаксис всех модулей
+        run: python -m compileall -q src tests
+      - name: Проверить стиль и статические ошибки
+        run: ruff check src tests
+      - name: Запустить полный набор тестов
+        run: pytest

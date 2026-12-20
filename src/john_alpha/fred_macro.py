@@ -1,13 +1,12 @@
 """Read-only FRED observations adapter with explicit provenance and no proxy relabeling."""
+import os
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
-import os
 from typing import Any
 
 import httpx
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, Field
-
+from pydantic import BaseModel, ConfigDict
 
 FRED_ENDPOINT = "https://api.stlouisfed.org/fred/series/observations"
 SERIES = {
@@ -102,7 +101,7 @@ def _parse_series(key: str, payload: dict[str, Any]) -> FredSeriesResult:
             None,
         )
         if prior_year and prior_year.value != 0:
-            yoy_change_percent = ((latest.value / prior_year.value) - Decimal("1")) * Decimal("100")
+            yoy_change_percent = ((latest.value / prior_year.value) - Decimal(1)) * Decimal(100)
             yoy_base_date = prior_year.observation_date
     return FredSeriesResult(
         key=key,

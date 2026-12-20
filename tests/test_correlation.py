@@ -21,8 +21,8 @@ def test_correlation_matrix_detects_perfect_positive_and_negative_relationships(
 
     result = calculate_correlation(request)
 
-    assert result.correlation_matrix["DXY"]["EURUSD"] == Decimal("-1")
-    assert result.correlation_matrix["EURUSD"]["GOLD"] == Decimal("1")
+    assert result.correlation_matrix["DXY"]["EURUSD"] == Decimal(-1)
+    assert result.correlation_matrix["EURUSD"]["GOLD"] == Decimal(1)
     assert len(result.high_correlation_pairs) == 3
     assert result.observations == 4
 
@@ -36,8 +36,8 @@ def test_correlation_matrix_is_symmetric_with_unit_diagonal() -> None:
     }))
 
     assert result.correlation_matrix["A"]["B"] == result.correlation_matrix["B"]["A"]
-    assert result.correlation_matrix["A"]["A"] == Decimal("1")
-    assert result.correlation_matrix["B"]["B"] == Decimal("1")
+    assert result.correlation_matrix["A"]["A"] == Decimal(1)
+    assert result.correlation_matrix["B"]["B"] == Decimal(1)
 
 
 def test_rejects_return_series_with_different_lengths() -> None:
@@ -79,5 +79,5 @@ def test_api_returns_correlation_matrix() -> None:
     })
 
     assert response.status_code == 200
-    assert Decimal(response.json()["correlation_matrix"]["EURUSD"]["DXY"]) == Decimal("-1")
+    assert Decimal(response.json()["correlation_matrix"]["EURUSD"]["DXY"]) == Decimal(-1)
     assert len(response.json()["high_correlation_pairs"]) == 1

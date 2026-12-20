@@ -1,7 +1,7 @@
 """Macro history coverage and quality diagnostics."""
+import re
 from datetime import date, datetime
 from typing import Literal
-import re
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -134,10 +134,9 @@ def assess_macro_coverage(
         GROUP BY series_id, observation_period
         ORDER BY series_id, observation_period
     """
-    with psycopg.connect(database_url) as connection:
-        with connection.cursor() as cursor:
-            cursor.execute(query, (normalized, request.start_period, request.end_period))
-            rows = cursor.fetchall()
+    with psycopg.connect(database_url) as connection, connection.cursor() as cursor:
+        cursor.execute(query, (normalized, request.start_period, request.end_period))
+        rows = cursor.fetchall()
 
     by_series: dict[str, dict[str, tuple[int, int, datetime, datetime]]] = {
         key: {} for key in normalized

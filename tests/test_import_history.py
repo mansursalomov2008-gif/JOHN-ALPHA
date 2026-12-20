@@ -1,5 +1,6 @@
 """Tests for the historical-file audit command."""
 from pathlib import Path
+
 from john_alpha.market_data.import_history import audit_file
 
 

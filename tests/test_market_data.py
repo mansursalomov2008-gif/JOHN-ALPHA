@@ -1,8 +1,10 @@
 """Tests for market-data models and quality controls."""
 from datetime import UTC, datetime, timedelta
+
 import pytest
-from pydantic import ValidationError
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
 from john_alpha.main import app
 from john_alpha.market_data.models import MarketQuote, ProviderState
 from john_alpha.market_data.providers import provider_registry

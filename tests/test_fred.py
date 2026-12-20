@@ -1,6 +1,8 @@
 """Offline tests for the FRED connector contract."""
 from datetime import date
+
 import pytest
+
 from john_alpha.market_data.fred import FredAPIError, FredClient, FredObservation
 
 

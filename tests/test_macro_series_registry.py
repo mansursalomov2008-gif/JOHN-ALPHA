@@ -1,10 +1,10 @@
 from fastapi.testclient import TestClient
 
-from john_alpha.main import app
 from john_alpha.macro_series_registry import (
     get_macro_series_definition,
     list_macro_series_registry,
 )
+from john_alpha.main import app
 
 
 def test_registry_contains_official_us_and_euro_area_candidates():

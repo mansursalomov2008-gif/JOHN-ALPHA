@@ -1,6 +1,6 @@
+import sys
 from datetime import UTC, datetime
 from decimal import Decimal
-import sys
 from types import SimpleNamespace
 
 import pytest

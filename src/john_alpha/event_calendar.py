@@ -8,8 +8,7 @@ from decimal import Decimal
 from typing import Literal
 from urllib.parse import urlparse
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Importance = Literal["low", "medium", "high"]
 EventStatus = Literal["scheduled", "released", "cancelled", "postponed"]
@@ -131,7 +130,7 @@ def assess_event_risk(request: EventRiskRequest) -> EventRiskResult:
         matched = sorted(currencies.intersection(event.currencies))
         if not matched or rank[event.importance] < rank[request.minimum_importance]:
             continue
-        minutes = Decimal(str((event.scheduled_at - now).total_seconds())) / Decimal("60")
+        minutes = Decimal(str((event.scheduled_at - now).total_seconds())) / Decimal(60)
         in_window = (
             Decimal(-request.minutes_after) <= minutes <= Decimal(request.minutes_before)
         )

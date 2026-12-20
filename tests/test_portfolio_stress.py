@@ -29,10 +29,10 @@ def test_stress_test_calculates_long_and_short_impacts() -> None:
     result = run_portfolio_stress_test(sample_request())
 
     usd_strength = result.scenarios[0]
-    assert usd_strength.position_impacts["EURUSD"] == Decimal("-1500")
-    assert usd_strength.position_impacts["XAUUSD"] == Decimal("1000")
-    assert usd_strength.estimated_pnl == Decimal("-500")
-    assert usd_strength.stressed_equity == Decimal("99500")
+    assert usd_strength.position_impacts["EURUSD"] == Decimal(-1500)
+    assert usd_strength.position_impacts["XAUUSD"] == Decimal(1000)
+    assert usd_strength.estimated_pnl == Decimal(-500)
+    assert usd_strength.stressed_equity == Decimal(99500)
     assert result.worst_scenario == "USD strength"
 
 
@@ -47,7 +47,7 @@ def test_stress_test_marks_scenario_loss_limit_breach() -> None:
     result = run_portfolio_stress_test(request)
 
     assert result.scenarios[0].loss_limit_breached
-    assert result.worst_stressed_equity == Decimal("95000")
+    assert result.worst_stressed_equity == Decimal(95000)
 
 
 def test_positive_scenario_pnl_does_not_breach_loss_limit() -> None:
@@ -59,7 +59,7 @@ def test_positive_scenario_pnl_does_not_breach_loss_limit() -> None:
 
     result = run_portfolio_stress_test(request)
 
-    assert result.scenarios[0].estimated_pnl == Decimal("400")
+    assert result.scenarios[0].estimated_pnl == Decimal(400)
     assert not result.scenarios[0].loss_limit_breached
 
 
@@ -96,7 +96,7 @@ def test_stress_api_returns_worst_scenario() -> None:
 
     assert response.status_code == 200
     assert response.json()["worst_scenario"] == "EUR down"
-    assert Decimal(response.json()["worst_estimated_pnl"]) == Decimal("-2000")
+    assert Decimal(response.json()["worst_estimated_pnl"]) == Decimal(-2000)
 
 
 def test_rejects_invalid_position_direction() -> None:

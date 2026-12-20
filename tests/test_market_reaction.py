@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -58,10 +58,10 @@ def test_observation_must_be_inside_window():
 
 def test_prices_must_be_positive():
     with pytest.raises(ValidationError):
-        request(price_before=Decimal("0"))
+        request(price_before=Decimal(0))
 
 
 def test_elapsed_time_and_limitations_are_reported():
     result = measure_market_reaction(request())
-    assert result.elapsed_minutes == Decimal("5")
+    assert result.elapsed_minutes == Decimal(5)
     assert any("не доказывает" in item for item in result.limitations)

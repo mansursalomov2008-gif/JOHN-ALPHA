@@ -1,5 +1,6 @@
 """Sample Pearson correlation from user-supplied aligned return observations."""
 from decimal import Decimal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -42,20 +43,20 @@ class CorrelationResult(BaseModel):
 
 
 def _pearson(left: list[Decimal], right: list[Decimal]) -> Decimal:
-    mean_left = sum(left, Decimal("0")) / Decimal(len(left))
-    mean_right = sum(right, Decimal("0")) / Decimal(len(right))
+    mean_left = sum(left, Decimal(0)) / Decimal(len(left))
+    mean_right = sum(right, Decimal(0)) / Decimal(len(right))
     centered_left = [value - mean_left for value in left]
     centered_right = [value - mean_right for value in right]
-    sum_left_sq = sum((value * value for value in centered_left), Decimal("0"))
-    sum_right_sq = sum((value * value for value in centered_right), Decimal("0"))
+    sum_left_sq = sum((value * value for value in centered_left), Decimal(0))
+    sum_right_sq = sum((value * value for value in centered_right), Decimal(0))
     if sum_left_sq == 0 or sum_right_sq == 0:
         raise ValueError("correlation is undefined for a constant return series")
     cross = sum(
         (a * b for a, b in zip(centered_left, centered_right, strict=True)),
-        Decimal("0"),
+        Decimal(0),
     )
     correlation = cross / (sum_left_sq * sum_right_sq).sqrt()
-    return max(Decimal("-1"), min(Decimal("1"), correlation))
+    return max(Decimal(-1), min(Decimal(1), correlation))
 
 
 def calculate_correlation(request: CorrelationRequest) -> CorrelationResult:
@@ -65,7 +66,7 @@ def calculate_correlation(request: CorrelationRequest) -> CorrelationResult:
     for index, symbol_a in enumerate(symbols):
         for symbol_b in symbols[index:]:
             correlation = (
-                Decimal("1")
+                Decimal(1)
                 if symbol_a == symbol_b
                 else _pearson(request.returns[symbol_a], request.returns[symbol_b])
             )
@@ -81,10 +82,14 @@ def calculate_correlation(request: CorrelationRequest) -> CorrelationResult:
     warnings = [
         "Расчёт использует только переданные пользователем синхронизированные наблюдения доходностей.",
         "Периодичность, валюта, источник и временное выравнивание рядов должны быть одинаковыми и проверенными.",
-        "Корреляция не доказывает причинность и не гарантирует сохранение зависимости в будущем; в стресс-периоды "
-        "корреляции могут резко изменяться.",
-        "Это выборочная Pearson correlation, не полноценная оценка факторного риска, ковариационной матрицы "
-        "с поправкой на режимы или риск-паритета.",
+        (
+            "Корреляция не доказывает причинность и не гарантирует сохранение зависимости в будущем; "
+            "в стресс-периоды корреляции могут резко изменяться."
+        ),
+        (
+            "Это выборочная Pearson correlation, не полноценная оценка факторного риска, ковариационной "
+            "матрицы с поправкой на режимы или риск-паритета."
+        ),
     ]
     return CorrelationResult(
         observations=len(next(iter(request.returns.values()))),

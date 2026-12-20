@@ -1,14 +1,12 @@
 """Read-only adapter for official ECB Data Portal SDMX CSV observations."""
 import csv
-from decimal import Decimal, InvalidOperation
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 from io import StringIO
-from typing import Any
 
 import httpx
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict
-
 
 ECB_ENDPOINT = "https://data-api.ecb.europa.eu/service/data"
 SERIES = {
