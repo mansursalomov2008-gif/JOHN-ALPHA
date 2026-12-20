@@ -130,7 +130,7 @@ def test_historical_source_conflict_is_not_averaged():
     rows = ready_rows()
     rows.append(obs("GROWTH", "2026-10", "101", source="Provider B"))
     result = classify_quantitative_macro_regime(make_dataset(rows), request())
-    assert result.status == "ready"
+    assert result.status == "insufficient_data"
     assert result.regime == "INSUFFICIENT_DATA"
     assert result.growth_state is None
 
