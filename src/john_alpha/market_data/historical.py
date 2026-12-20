@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import csv
 from collections.abc import Iterable
-from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -61,43 +60,44 @@ def _decimal(value: str, field: str, row_number: int) -> Decimal:
     return result
 
 
+def _parse_ohlcv_csv(handle: TextIO) -> list[Candle]:
+    reader = csv.DictReader(handle)
+    required = {"timestamp", "open", "high", "low", "close", "volume"}
+    if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
+        raise HistoricalDataError(
+            "CSV must contain timestamp,open,high,low,close,volume"
+        )
+    result: list[Candle] = []
+    for row_number, row in enumerate(reader, start=2):
+        raw_timestamp = (row["timestamp"] or "").strip()
+        try:
+            if raw_timestamp.isdigit():
+                timestamp = datetime.fromtimestamp(int(raw_timestamp) / 1000, tz=UTC)
+            else:
+                timestamp = datetime.fromisoformat(raw_timestamp)
+        except (TypeError, ValueError, OverflowError, OSError) as exc:
+            raise HistoricalDataError(
+                f"invalid timestamp at CSV row {row_number}"
+            ) from exc
+        result.append(
+            Candle(
+                timestamp,
+                _decimal(row["open"], "open", row_number),
+                _decimal(row["high"], "high", row_number),
+                _decimal(row["low"], "low", row_number),
+                _decimal(row["close"], "close", row_number),
+                _decimal(row["volume"], "volume", row_number),
+            )
+        )
+    return sorted(result, key=lambda item: item.timestamp)
+
+
 def read_ohlcv_csv(source: str | Path | TextIO) -> list[Candle]:
     """Read timestamp,open,high,low,close,volume CSV; timestamps require timezone."""
-    context = (
-        Path(source).open("r", encoding="utf-8-sig", newline="")
-        if isinstance(source, (str, Path))
-        else nullcontext(source)
-    )
-    with context as handle:
-        reader = csv.DictReader(handle)
-        required = {"timestamp", "open", "high", "low", "close", "volume"}
-        if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
-            raise HistoricalDataError(
-                "CSV must contain timestamp,open,high,low,close,volume"
-            )
-        result: list[Candle] = []
-        for row_number, row in enumerate(reader, start=2):
-            raw_timestamp = (row["timestamp"] or "").strip()
-            try:
-                if raw_timestamp.isdigit():
-                    timestamp = datetime.fromtimestamp(int(raw_timestamp) / 1000, tz=UTC)
-                else:
-                    timestamp = datetime.fromisoformat(raw_timestamp)
-            except (TypeError, ValueError, OverflowError, OSError) as exc:
-                raise HistoricalDataError(
-                    f"invalid timestamp at CSV row {row_number}"
-                ) from exc
-            result.append(
-                Candle(
-                    timestamp,
-                    _decimal(row["open"], "open", row_number),
-                    _decimal(row["high"], "high", row_number),
-                    _decimal(row["low"], "low", row_number),
-                    _decimal(row["close"], "close", row_number),
-                    _decimal(row["volume"], "volume", row_number),
-                )
-            )
-        return sorted(result, key=lambda item: item.timestamp)
+    if isinstance(source, (str, Path)):
+        with Path(source).open("r", encoding="utf-8-sig", newline="") as handle:
+            return _parse_ohlcv_csv(handle)
+    return _parse_ohlcv_csv(source)
 
 
 def write_ohlcv_csv(candles: Iterable[Candle], destination: str | Path) -> Path:
