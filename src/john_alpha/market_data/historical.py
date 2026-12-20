@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+from itertools import pairwise
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -77,7 +78,7 @@ def read_ohlcv_csv(source: str | Path | TextIO) -> list[Candle]:
                 if raw_timestamp.isdigit():
                     timestamp = datetime.fromtimestamp(int(raw_timestamp) / 1000, tz=UTC)
                 else:
-                    timestamp = datetime.fromisoformat(raw_timestamp.replace("Z", "+00:00"))
+                    timestamp = datetime.fromisoformat(raw_timestamp)
             except (TypeError, ValueError, OverflowError, OSError) as exc:
                 raise HistoricalDataError(
                     f"invalid timestamp at CSV row {row_number}"
@@ -127,7 +128,7 @@ def audit_history(candles: Iterable[Candle], *, expected_interval_minutes: int) 
     ordered = sorted(candles, key=lambda item: item.timestamp)
     unique = sorted({item.timestamp for item in ordered})
     step = timedelta(minutes=expected_interval_minutes)
-    missing = sum(max(0, int((b - a) / step) - 1) for a, b in zip(unique, unique[1:]))
+    missing = sum(max(0, int((b - a) / step) - 1) for a, b in pairwise(unique))
     return HistoryAudit(
         len(ordered),
         len(ordered) - len(unique),
@@ -156,7 +157,7 @@ def aggregate_to_timeframe(candles: Iterable[Candle], *, timeframe: str) -> list
         group.sort(key=lambda item: item.timestamp)
         if any(
             left.timestamp == right.timestamp
-            for left, right in zip(group, group[1:])
+            for left, right in pairwise(group)
         ):
             raise HistoricalDataError(
                 f"duplicate source candle timestamp in {target} bucket {timestamp.isoformat()}"
