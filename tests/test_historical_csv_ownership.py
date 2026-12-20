@@ -1,7 +1,6 @@
 """Resource ownership tests for historical CSV ingestion."""
 
 from io import StringIO
-
 from john_alpha.market_data.historical import read_ohlcv_csv
 
 
