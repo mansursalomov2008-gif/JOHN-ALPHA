@@ -95,3 +95,11 @@ The repository now contains tested position sizing, portfolio exposure, drawdown
 - [ ] Validate indicator thresholds and lookback windows through walk-forward research before any investment use.
 
 **Important limitation:** v1 compares explicitly configured raw series values. It does not automatically calculate YoY/QoQ transformations, seasonal adjustments, z-scores or cross-country standardized factors. A mathematically valid result is not automatically an economically valid signal.
+
+
+### Quantitative regime data-integrity hardening
+
+- [x] Reject monthly and quarterly lookback comparisons when calendar periods are missing between observations.
+- [x] Add regression tests for missing monthly and quarterly periods.
+- [ ] Define trading-calendar-aware continuity for daily series; daily macro indicators must not assume calendar days equal business days.
+- [ ] Enforce cross-indicator observation-period alignment or document approved mixed-frequency transformations before interpreting a combined regime.
