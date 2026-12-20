@@ -29,6 +29,7 @@ from john_alpha.macro_dataset_quality import (MacroDatasetQualityRequest, MacroD
 from john_alpha.macro_coverage import MacroCoverageRequest, MacroCoverageReport, assess_macro_coverage
 from john_alpha.macro_research import MacroResearchRequest, MacroResearchReport, build_macro_research_report
 from john_alpha.macro_regime_quant import MacroQuantRegimeRequest, MacroQuantRegimeResult, classify_quantitative_macro_regime
+from john_alpha.macro_series_registry import MacroSeriesDefinition, list_macro_series_registry
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -339,6 +340,19 @@ async def macro_dataset_quality(
             status_code=503,
             detail="Хранилище макроданных недоступно или миграция не применена.",
         ) from exc
+
+
+@app.get(
+    "/api/macro/series-registry",
+    response_model=list[MacroSeriesDefinition],
+    tags=["Реестр макроданных"],
+)
+async def macro_series_registry(
+    region: Literal["US", "EURO_AREA"] | None = Query(default=None),
+    provider: Literal["FRED", "ECB_DATA_PORTAL"] | None = Query(default=None),
+) -> list[MacroSeriesDefinition]:
+    """Return candidate official macro series and their native semantics."""
+    return list_macro_series_registry(region=region, provider=provider)
 
 
 @app.post(
