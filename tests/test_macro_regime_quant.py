@@ -161,3 +161,42 @@ def test_request_requires_timezone_aware_as_of():
             growth_indicators=[spec("GROWTH", "higher_is_stronger")],
             inflation_indicators=[spec("INFLATION", "higher_is_stronger")],
         )
+
+
+def test_quantitative_regime_api_returns_quality_gated_classification(monkeypatch):
+    from fastapi.testclient import TestClient
+    import john_alpha.main as main
+    from john_alpha.main import app
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test.invalid/test")
+    monkeypatch.setattr(
+        main,
+        "read_point_in_time_macro_dataset",
+        lambda *args, **kwargs: make_dataset(ready_rows()),
+    )
+    payload = {
+        "as_of": AS_OF.isoformat(),
+        "growth_indicators": [{
+            "series_id": "GROWTH",
+            "unit": "index",
+            "frequency": "monthly",
+            "max_age_days": 60,
+            "direction": "higher_is_stronger",
+            "min_abs_change": "0.1",
+            "lookback_periods": 1,
+        }],
+        "inflation_indicators": [{
+            "series_id": "INFLATION",
+            "unit": "index",
+            "frequency": "monthly",
+            "max_age_days": 60,
+            "direction": "higher_is_stronger",
+            "min_abs_change": "0.1",
+            "lookback_periods": 1,
+        }],
+    }
+    response = TestClient(app).post("/api/macro/regime/quantitative", json=payload)
+    assert response.status_code == 200
+    assert response.json()["regime"] == "GOLDILOCKS"
+    assert response.json()["status"] == "ready"
+    assert "не генерирует BUY/SELL" in " ".join(response.json()["caveats"])
