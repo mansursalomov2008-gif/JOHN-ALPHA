@@ -200,3 +200,37 @@ def test_quantitative_regime_api_returns_quality_gated_classification(monkeypatc
     assert response.json()["regime"] == "GOLDILOCKS"
     assert response.json()["status"] == "ready"
     assert "не генерирует BUY/SELL" in " ".join(response.json()["caveats"])
+
+
+def test_missing_month_inside_lookback_blocks_classification():
+    rows = ready_rows(
+        growth=("2026-09", "100", "2026-11", "102"),
+        inflation=("2026-10", "100", "2026-11", "98"),
+    )
+    result = classify_quantitative_macro_regime(make_dataset(rows), request())
+    assert result.status == "insufficient_data"
+    assert result.regime == "INSUFFICIENT_DATA"
+    assert result.growth_state is None
+
+
+def test_missing_quarter_inside_lookback_blocks_indicator():
+    quarterly_spec = spec(
+        "GROWTH",
+        "higher_is_stronger",
+        frequency="quarterly",
+        max_age_days=180,
+    )
+    quarterly_request = MacroQuantRegimeRequest(
+        as_of=AS_OF,
+        growth_indicators=[quarterly_spec],
+        inflation_indicators=[spec("INFLATION", "higher_is_stronger")],
+    )
+    rows = [
+        obs("GROWTH", "2026-Q2", "100"),
+        obs("GROWTH", "2026-Q4", "102"),
+        obs("INFLATION", "2026-10", "100"),
+        obs("INFLATION", "2026-11", "98"),
+    ]
+    result = classify_quantitative_macro_regime(make_dataset(rows), quarterly_request)
+    assert result.status == "insufficient_data"
+    assert result.growth_state is None
