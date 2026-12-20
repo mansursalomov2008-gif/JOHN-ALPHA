@@ -131,7 +131,7 @@ def test_embedded_javascript_passes_node_syntax_check() -> None:
     scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)
     assert scripts, "No embedded application script found"
     with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8") as script_file:
-        script_file.write("\\n".join(scripts))
+        script_file.write("\n".join(scripts))
         script_file.flush()
         result = subprocess.run(
             [node, "--check", script_file.name],
