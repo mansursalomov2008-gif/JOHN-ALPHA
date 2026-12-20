@@ -28,6 +28,7 @@ from john_alpha.macro_dataset import PointInTimeMacroDataset, read_point_in_time
 from john_alpha.macro_dataset_quality import (MacroDatasetQualityRequest, MacroDatasetQualityReport, assess_macro_dataset_quality)
 from john_alpha.macro_coverage import MacroCoverageRequest, MacroCoverageReport, assess_macro_coverage
 from john_alpha.macro_research import MacroResearchRequest, MacroResearchReport, build_macro_research_report
+from john_alpha.macro_regime_quant import MacroQuantRegimeRequest, MacroQuantRegimeResult, classify_quantitative_macro_regime
 
 app = FastAPI(
     title="JOHN ALPHA — API макроаналитической платформы",
@@ -331,6 +332,42 @@ async def macro_dataset_quality(
             report.ready = False
             report.caveat += " Dataset обрезан лимитом; набор нельзя считать полным."
         return report
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Хранилище макроданных недоступно или миграция не применена.",
+        ) from exc
+
+
+@app.post(
+    "/api/macro/regime/quantitative",
+    response_model=MacroQuantRegimeResult,
+    tags=["Макроаналитика"],
+)
+async def quantitative_macro_regime(
+    request: MacroQuantRegimeRequest,
+) -> MacroQuantRegimeResult:
+    """Classify a quality-gated point-in-time macro snapshot; never emit trade signals."""
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        raise HTTPException(
+            status_code=503,
+            detail="DATABASE_URL не настроен; количественный макрорежим недоступен.",
+        )
+    series_ids = [
+        item.series_id
+        for item in request.growth_indicators + request.inflation_indicators
+    ]
+    try:
+        dataset = read_point_in_time_macro_dataset(
+            database_url,
+            as_of=request.as_of,
+            series_ids=series_ids,
+            limit=5000,
+        )
+        return classify_quantitative_macro_regime(dataset, request)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
