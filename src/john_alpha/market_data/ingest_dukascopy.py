@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
-from typing import Callable
 
 from john_alpha.market_data.build_timeframes import build_timeframe_dataset
 from john_alpha.market_data.dukascopy import download_eurusd_history

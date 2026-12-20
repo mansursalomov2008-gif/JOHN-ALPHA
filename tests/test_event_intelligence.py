@@ -49,7 +49,7 @@ def test_in_line_surprise():
     result = analyze_event_surprise(EventIntelligenceRequest(
         event=released_event(actual=Decimal("3.0"))
     ))
-    assert result.surprise == Decimal("0")
+    assert result.surprise == Decimal(0)
     assert result.surprise_class == "in_line"
 
 

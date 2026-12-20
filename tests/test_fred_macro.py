@@ -68,7 +68,7 @@ async def test_fetch_uses_fred_series_and_returns_provenance():
     assert "DGS10" in requested
     assert "DTWEXBGS" in requested
     assert result.status == "connected"
-    assert result.series[0].latest_value == Decimal("100")
+    assert result.series[0].latest_value == Decimal(100)
     assert any("не является индексом DXY" in item for item in result.caveats)
 
 

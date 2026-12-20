@@ -1,6 +1,8 @@
 """Market-data and persistence status API routes."""
 import os
+
 from fastapi import APIRouter
+
 from john_alpha.market_data.models import ProviderStatus
 from john_alpha.market_data.providers import provider_registry
 from john_alpha.market_data.storage import PostgresMacroRepository

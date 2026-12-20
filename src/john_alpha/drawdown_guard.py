@@ -14,9 +14,9 @@ class DrawdownGuardRequest(BaseModel):
     day_start_equity: Decimal = Field(gt=0)
     initial_balance: Decimal = Field(gt=0)
     high_water_mark: Decimal = Field(gt=0)
-    max_daily_loss_percent: Decimal = Field(default=Decimal("5"), gt=0, le=100)
-    max_total_loss_percent: Decimal = Field(default=Decimal("10"), gt=0, le=100)
-    max_trailing_drawdown_percent: Decimal = Field(default=Decimal("10"), gt=0, le=100)
+    max_daily_loss_percent: Decimal = Field(default=Decimal(5), gt=0, le=100)
+    max_total_loss_percent: Decimal = Field(default=Decimal(10), gt=0, le=100)
+    max_trailing_drawdown_percent: Decimal = Field(default=Decimal(10), gt=0, le=100)
 
     @model_validator(mode="after")
     def validate_equity_reference_points(self) -> "DrawdownGuardRequest":
@@ -42,13 +42,13 @@ class DrawdownGuardResult(BaseModel):
 
 def assess_drawdown_limits(request: DrawdownGuardRequest) -> DrawdownGuardResult:
     """Block trading when any configured loss threshold is reached or exceeded."""
-    daily_loss = max(request.day_start_equity - request.current_equity, Decimal("0"))
-    total_loss = max(request.initial_balance - request.current_equity, Decimal("0"))
-    trailing_loss = max(request.high_water_mark - request.current_equity, Decimal("0"))
+    daily_loss = max(request.day_start_equity - request.current_equity, Decimal(0))
+    total_loss = max(request.initial_balance - request.current_equity, Decimal(0))
+    trailing_loss = max(request.high_water_mark - request.current_equity, Decimal(0))
 
-    daily_pct = daily_loss / request.day_start_equity * Decimal("100")
-    total_pct = total_loss / request.initial_balance * Decimal("100")
-    trailing_pct = trailing_loss / request.high_water_mark * Decimal("100")
+    daily_pct = daily_loss / request.day_start_equity * Decimal(100)
+    total_pct = total_loss / request.initial_balance * Decimal(100)
+    trailing_pct = trailing_loss / request.high_water_mark * Decimal(100)
 
     daily_breached = daily_pct >= request.max_daily_loss_percent
     total_breached = total_pct >= request.max_total_loss_percent

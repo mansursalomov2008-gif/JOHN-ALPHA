@@ -1,5 +1,5 @@
 """FRED and ECB ingestion orchestration."""
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from john_alpha.market_data.ecb import ECBClient
 from john_alpha.market_data.fred import FredClient
@@ -21,7 +21,7 @@ def ingest_fred_series(
     """Fetch a FRED series and persist observations with vintage provenance."""
     fred = client or FredClient()
     repo = repository or PostgresMacroRepository()
-    fetched_at = datetime.now(timezone.utc)
+    fetched_at = datetime.now(UTC)
     observations = fred.get_observations(
         series_id, observation_start=start, observation_end=end,
     )
@@ -50,7 +50,7 @@ def ingest_ecb_series(
     """Fetch ECB observations and persist their native frequency period strings."""
     ecb = client or ECBClient()
     repo = repository or PostgresMacroRepository()
-    fetched_at = datetime.now(timezone.utc)
+    fetched_at = datetime.now(UTC)
     observations = ecb.get_observations(
         flow_ref,
         series_key,

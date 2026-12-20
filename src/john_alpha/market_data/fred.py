@@ -3,10 +3,11 @@
 The client preserves observation dates and FRED real-time metadata separately.
 It does not infer exact publication timestamps from observation dates.
 """
+import os
 from datetime import date
 from decimal import Decimal, InvalidOperation
-import os
 from typing import Any
+
 import httpx
 from pydantic import BaseModel, ConfigDict
 

@@ -4,10 +4,10 @@ The adapter requests a specific series key and parses CSV observations without
 assuming that the observation period is always a daily ISO date.
 """
 from csv import DictReader
-from datetime import date
 from decimal import Decimal, InvalidOperation
 from io import StringIO
 from typing import Any
+
 import httpx
 
 ECB_BASE_URL = "https://data-api.ecb.europa.eu/service"

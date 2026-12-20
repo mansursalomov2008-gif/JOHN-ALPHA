@@ -6,7 +6,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 Region = Literal["US", "EURO_AREA"]
 Provider = Literal["FRED", "ECB_DATA_PORTAL"]
 Frequency = Literal["daily", "monthly", "quarterly"]

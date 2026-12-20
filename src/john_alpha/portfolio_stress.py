@@ -1,6 +1,7 @@
 """Transparent what-if portfolio stress testing from explicit user shocks."""
 from decimal import Decimal
 from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
@@ -36,7 +37,7 @@ class PortfolioStressRequest(BaseModel):
     equity: Decimal = Field(gt=0)
     positions: list[StressPosition] = Field(min_length=1, max_length=100)
     scenarios: list[StressScenario] = Field(min_length=1, max_length=30)
-    max_stress_loss_percent: Decimal = Field(default=Decimal("10"), gt=0, le=100)
+    max_stress_loss_percent: Decimal = Field(default=Decimal(10), gt=0, le=100)
 
     @model_validator(mode="after")
     def validate_scenarios_and_positions(self) -> "PortfolioStressRequest":
@@ -84,12 +85,12 @@ def run_portfolio_stress_test(request: PortfolioStressRequest) -> PortfolioStres
         impacts: dict[str, Decimal] = {}
         for position in request.positions:
             symbol = position.symbol.strip().upper()
-            sign = Decimal("1") if position.direction == "long" else Decimal("-1")
-            impacts[symbol] = position.notional * scenario.shocks_percent[symbol] / Decimal("100") * sign
-        pnl = sum(impacts.values(), Decimal("0"))
+            sign = Decimal(1) if position.direction == "long" else Decimal(-1)
+            impacts[symbol] = position.notional * scenario.shocks_percent[symbol] / Decimal(100) * sign
+        pnl = sum(impacts.values(), Decimal(0))
         stressed_equity = request.equity + pnl
-        pnl_pct = pnl / request.equity * Decimal("100")
-        loss_pct = max(-pnl_pct, Decimal("0"))
+        pnl_pct = pnl / request.equity * Decimal(100)
+        loss_pct = max(-pnl_pct, Decimal(0))
         results.append(StressScenarioResult(
             name=scenario.name,
             estimated_pnl=pnl,

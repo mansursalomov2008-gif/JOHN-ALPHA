@@ -5,7 +5,7 @@ calendar boundaries, not broker-specific FX session boundaries.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 TIMEFRAME_MINUTES: dict[str, int | None] = {
     "m1": 1,
@@ -34,13 +34,13 @@ def bucket_start(timestamp: datetime, timeframe: str) -> datetime:
     """Return the UTC start of the calendar bucket containing timestamp."""
     if timestamp.tzinfo is None or timestamp.utcoffset() is None:
         raise ValueError("timestamp must include a timezone")
-    ts = timestamp.astimezone(timezone.utc)
+    ts = timestamp.astimezone(UTC)
     tf = normalize_timeframe(timeframe)
     if tf == "mn1":
         return ts.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     if tf == "w1":
         monday = ts.date() - timedelta(days=ts.weekday())
-        return datetime(monday.year, monday.month, monday.day, tzinfo=timezone.utc)
+        return datetime(monday.year, monday.month, monday.day, tzinfo=UTC)
     minutes = TIMEFRAME_MINUTES[tf]
     assert minutes is not None
     if minutes >= 1440:

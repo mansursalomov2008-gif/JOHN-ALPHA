@@ -1,11 +1,10 @@
 """Validated, provenance-preserving macro observation history ingestion."""
+import re
 from datetime import UTC, datetime
 from decimal import Decimal
-import re
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-
 
 _PERIOD = re.compile(r"^\d{4}-(?:\d{2}|Q[1-4]|\d{2}-\d{2})$")
 
@@ -105,11 +104,10 @@ def persist_macro_observations(batch: MacroObservationBatch, database_url: str) 
         raise RuntimeError("Установите зависимости проекта, включая psycopg") from exc
 
     inserted = 0
-    with psycopg.connect(database_url) as connection:
-        with connection.cursor() as cursor:
-            for item in batch.observations:
-                cursor.execute(
-                    """
+    with psycopg.connect(database_url) as connection, connection.cursor() as cursor:
+        for item in batch.observations:
+            cursor.execute(
+                """
                     INSERT INTO macro_observations (
                         series_id, observation_period, value, unit, source_name,
                         source_url, vintage_at, retrieved_at
@@ -117,12 +115,12 @@ def persist_macro_observations(batch: MacroObservationBatch, database_url: str) 
                     ON CONFLICT (series_id, observation_period, vintage_at, source_name)
                     DO NOTHING
                     """,
-                    (
-                        item.series_id, item.observation_period, item.value, item.unit,
-                        item.source_name, item.source_url, item.vintage_at, item.retrieved_at,
-                    ),
-                )
-                inserted += cursor.rowcount
+                (
+                    item.series_id, item.observation_period, item.value, item.unit,
+                    item.source_name, item.source_url, item.vintage_at, item.retrieved_at,
+                ),
+            )
+            inserted += cursor.rowcount
     already_present = len(batch.observations) - inserted
     return MacroObservationIngestResult(
         status="stored",
@@ -180,10 +178,9 @@ def read_macro_observations(
     except ImportError as exc:  # pragma: no cover
         raise RuntimeError("Установите зависимости проекта, включая psycopg") from exc
 
-    with psycopg.connect(database_url) as connection:
-        with connection.cursor() as cursor:
-            cursor.execute(query, tuple(params))
-            rows = cursor.fetchall()
+    with psycopg.connect(database_url) as connection, connection.cursor() as cursor:
+        cursor.execute(query, tuple(params))
+        rows = cursor.fetchall()
 
     return [
         MacroObservation(

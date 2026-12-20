@@ -1,8 +1,8 @@
 """Transparent rule-based macro regime classification from explicitly supplied observations."""
+from datetime import UTC
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-
 
 GrowthState = Literal["accelerating", "stable", "slowing"]
 InflationState = Literal["rising", "stable", "falling"]
@@ -27,7 +27,7 @@ class MacroRegimeRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_timestamp(self) -> "MacroRegimeRequest":
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         try:
             parsed = datetime.fromisoformat(self.as_of_utc.replace("Z", "+00:00"))
@@ -35,7 +35,7 @@ class MacroRegimeRequest(BaseModel):
             raise ValueError("as_of_utc must be an ISO-8601 timestamp") from exc
         if parsed.tzinfo is None:
             raise ValueError("as_of_utc must include a timezone")
-        if parsed.utcoffset() != timezone.utc.utcoffset(parsed):
+        if parsed.utcoffset() != UTC.utcoffset(parsed):
             raise ValueError("as_of_utc must be expressed in UTC")
         if any(not source.strip() for source in self.sources):
             raise ValueError("sources must not contain empty values")

@@ -1,9 +1,13 @@
 """Tests for configurable Forex session calendars."""
 from datetime import UTC, date, datetime, time
+
 import pytest
 
 from john_alpha.market_data.calendar import (
-    SessionCalendar, WeeklySession, audit_expected_bars, expected_bar_timestamps,
+    SessionCalendar,
+    WeeklySession,
+    audit_expected_bars,
+    expected_bar_timestamps,
 )
 
 

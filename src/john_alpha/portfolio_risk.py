@@ -20,8 +20,8 @@ class PortfolioRiskRequest(BaseModel):
 
     equity: Decimal = Field(gt=0)
     positions: list[PortfolioPosition] = Field(max_length=100)
-    max_total_stop_risk_percent: Decimal = Field(default=Decimal("3"), gt=0, le=10)
-    max_gross_exposure_multiple: Decimal = Field(default=Decimal("5"), gt=0, le=50)
+    max_total_stop_risk_percent: Decimal = Field(default=Decimal(3), gt=0, le=10)
+    max_gross_exposure_multiple: Decimal = Field(default=Decimal(5), gt=0, le=50)
 
     @model_validator(mode="after")
     def reject_duplicate_positions(self) -> "PortfolioRiskRequest":
@@ -46,13 +46,13 @@ class PortfolioRiskResult(BaseModel):
 
 def assess_portfolio_risk(request: PortfolioRiskRequest) -> PortfolioRiskResult:
     """Aggregate declared position notionals and stop risks against explicit limits."""
-    total_risk = sum((p.stop_risk for p in request.positions), Decimal("0"))
-    gross = sum((p.notional for p in request.positions), Decimal("0"))
+    total_risk = sum((p.stop_risk for p in request.positions), Decimal(0))
+    gross = sum((p.notional for p in request.positions), Decimal(0))
     net = sum(
         (p.notional if p.direction == "long" else -p.notional for p in request.positions),
-        Decimal("0"),
+        Decimal(0),
     )
-    risk_pct = total_risk / request.equity * Decimal("100")
+    risk_pct = total_risk / request.equity * Decimal(100)
     gross_multiple = gross / request.equity
     risk_ok = risk_pct <= request.max_total_stop_risk_percent
     gross_ok = gross_multiple <= request.max_gross_exposure_multiple

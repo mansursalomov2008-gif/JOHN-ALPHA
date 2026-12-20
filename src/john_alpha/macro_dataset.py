@@ -1,6 +1,6 @@
 """Point-in-time macro dataset assembly without look-ahead bias."""
-from datetime import UTC, datetime
 import re
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -72,12 +72,11 @@ def read_point_in_time_macro_dataset(
         ORDER BY series_id, observation_period, source_name
         LIMIT %s
     """
-    with psycopg.connect(database_url) as connection:
-        with connection.cursor() as cursor:
-            # Fetch one extra row to detect truncation instead of silently returning
-            # a partial dataset that downstream analytics could mistake as complete.
-            cursor.execute(query, (normalized, cutoff, limit + 1))
-            rows = cursor.fetchall()
+    with psycopg.connect(database_url) as connection, connection.cursor() as cursor:
+        # Fetch one extra row to detect truncation instead of silently returning
+        # a partial dataset that downstream analytics could mistake as complete.
+        cursor.execute(query, (normalized, cutoff, limit + 1))
+        rows = cursor.fetchall()
 
     truncated = len(rows) > limit
     rows = rows[:limit]

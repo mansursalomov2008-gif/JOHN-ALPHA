@@ -2,8 +2,17 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 from io import StringIO
+
 import pytest
-from john_alpha.market_data.historical import Candle, HistoricalDataError, aggregate_candles, audit_history, read_ohlcv_csv
+
+from john_alpha.market_data.historical import (
+    Candle,
+    HistoricalDataError,
+    aggregate_candles,
+    audit_history,
+    read_ohlcv_csv,
+)
+
 
 def make_candle(minute: int, *, high: str = "1.12", low: str = "1.09", open_: str = "1.10", close: str = "1.11", volume: str = "2") -> Candle:
     return Candle(datetime(2025, 1, 2, 9, minute, tzinfo=UTC), Decimal(open_), Decimal(high), Decimal(low), Decimal(close), Decimal(volume))
@@ -30,7 +39,7 @@ def test_aggregates_m1_into_m15_ohlcv() -> None:
     assert len(result) == 2
     assert result[0].open == Decimal("1.10") and result[0].close == Decimal("1.115")
     assert result[0].high == Decimal("1.13") and result[0].low == Decimal("1.08")
-    assert result[0].volume == Decimal("9")
+    assert result[0].volume == Decimal(9)
 
 def test_empty_audit_is_explicit() -> None:
     report = audit_history([], expected_interval_minutes=15)
@@ -57,16 +66,16 @@ def test_aggregates_m1_to_all_requested_intraday_timeframes():
 
 
 def test_weekly_and_monthly_bucket_boundaries():
-    monday = Candle(datetime(2026, 3, 2, 10, 0, tzinfo=UTC), Decimal("1.1"), Decimal("1.2"), Decimal("1.0"), Decimal("1.15"), Decimal("2"))
-    wednesday = Candle(datetime(2026, 3, 4, 10, 0, tzinfo=UTC), Decimal("1.15"), Decimal("1.25"), Decimal("1.1"), Decimal("1.2"), Decimal("3"))
-    next_month = Candle(datetime(2026, 4, 1, 0, 0, tzinfo=UTC), Decimal("1.2"), Decimal("1.3"), Decimal("1.15"), Decimal("1.25"), Decimal("4"))
+    monday = Candle(datetime(2026, 3, 2, 10, 0, tzinfo=UTC), Decimal("1.1"), Decimal("1.2"), Decimal("1.0"), Decimal("1.15"), Decimal(2))
+    wednesday = Candle(datetime(2026, 3, 4, 10, 0, tzinfo=UTC), Decimal("1.15"), Decimal("1.25"), Decimal("1.1"), Decimal("1.2"), Decimal(3))
+    next_month = Candle(datetime(2026, 4, 1, 0, 0, tzinfo=UTC), Decimal("1.2"), Decimal("1.3"), Decimal("1.15"), Decimal("1.25"), Decimal(4))
     weekly = aggregate_to_timeframe([monday, wednesday, next_month], timeframe="w1")
     monthly = aggregate_to_timeframe([monday, wednesday, next_month], timeframe="mn1")
     assert len(weekly) == 2
     assert len(monthly) == 2
     assert weekly[0].open == Decimal("1.1")
     assert weekly[0].close == Decimal("1.2")
-    assert monthly[0].volume == Decimal("5")
+    assert monthly[0].volume == Decimal(5)
 
 
 def test_duplicate_source_timestamps_are_rejected_during_aggregation():

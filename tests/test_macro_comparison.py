@@ -59,7 +59,8 @@ def test_missing_source_data_returns_partial_not_fabricated_spreads():
 
 def test_transatlantic_api_endpoint_uses_both_provider_snapshots(monkeypatch):
     from fastapi.testclient import TestClient
-    import john_alpha.main as main
+
+    from john_alpha import main
 
     fred = FredMacroOverview.model_validate({
         "retrieved_at_utc": datetime(2026, 12, 18, tzinfo=UTC),

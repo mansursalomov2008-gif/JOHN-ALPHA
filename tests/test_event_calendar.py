@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -60,7 +60,7 @@ def test_high_importance_event_activates_configured_window():
     ))
     assert result.status == "EVENT_RISK"
     assert result.active_risk_windows == 1
-    assert result.events[0].minutes_until_event == Decimal("30")
+    assert result.events[0].minutes_until_event == Decimal(30)
     assert result.events[0].matched_currencies == ["USD"]
 
 

@@ -1,7 +1,6 @@
 """Описательное event study по фиксированным окнам после публикации."""
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -76,15 +75,15 @@ def run_event_study(request: EventStudyRequest) -> EventStudyResult:
     results = []
     for observation in request.observations:
         instrument_return = (
-            observation.instrument_price / request.instrument_price_before - Decimal("1")
-        ) * Decimal("100")
+            observation.instrument_price / request.instrument_price_before - Decimal(1)
+        ) * Decimal(100)
         benchmark_return = None
         adjusted = None
         if request.benchmark_price_before is not None:
             assert observation.benchmark_price is not None
             benchmark_return = (
-                observation.benchmark_price / request.benchmark_price_before - Decimal("1")
-            ) * Decimal("100")
+                observation.benchmark_price / request.benchmark_price_before - Decimal(1)
+            ) * Decimal(100)
             adjusted = instrument_return - benchmark_return
         results.append(EventStudyWindowResult(
             minutes_after=observation.minutes_after,

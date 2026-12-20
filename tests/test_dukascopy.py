@@ -1,4 +1,5 @@
 import pytest
+
 from john_alpha.market_data.dukascopy import build_download_command
 
 

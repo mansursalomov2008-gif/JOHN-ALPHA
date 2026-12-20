@@ -21,11 +21,11 @@ def test_portfolio_risk_aggregates_gross_and_net_exposure() -> None:
 
     result = assess_portfolio_risk(request)
 
-    assert result.total_stop_risk == Decimal("450")
+    assert result.total_stop_risk == Decimal(450)
     assert result.total_stop_risk_percent == Decimal("0.9")
-    assert result.gross_exposure == Decimal("140000")
+    assert result.gross_exposure == Decimal(140000)
     assert result.gross_exposure_multiple == Decimal("2.8")
-    assert result.net_exposure == Decimal("60000")
+    assert result.net_exposure == Decimal(60000)
     assert result.decision == "WITHIN_LIMITS"
 
 
@@ -61,7 +61,7 @@ def test_portfolio_risk_flags_gross_exposure_breach() -> None:
 
 
 def test_empty_portfolio_is_reported_without_invented_exposure() -> None:
-    result = assess_portfolio_risk(PortfolioRiskRequest(equity=Decimal("10000"), positions=[]))
+    result = assess_portfolio_risk(PortfolioRiskRequest(equity=Decimal(10000), positions=[]))
 
     assert result.gross_exposure == 0
     assert result.total_stop_risk == 0

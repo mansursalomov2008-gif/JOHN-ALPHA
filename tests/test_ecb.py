@@ -1,7 +1,9 @@
 """Offline tests for the ECB SDMX adapter."""
 from decimal import Decimal
+
 import httpx
 import pytest
+
 from john_alpha.market_data.ecb import ECBAPIError, ECBClient
 
 

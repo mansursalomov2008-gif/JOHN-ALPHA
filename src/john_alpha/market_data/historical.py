@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import csv
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Iterable, TextIO
+from typing import TextIO
 
 from john_alpha.market_data.timeframes import bucket_start, normalize_timeframe
 
@@ -167,7 +168,7 @@ def aggregate_to_timeframe(candles: Iterable[Candle], *, timeframe: str) -> list
                 max(item.high for item in group),
                 min(item.low for item in group),
                 group[-1].close,
-                sum((item.volume for item in group), Decimal("0")),
+                sum((item.volume for item in group), Decimal(0)),
             )
         )
     return output
