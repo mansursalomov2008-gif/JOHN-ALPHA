@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 
 
-
 @dataclass(frozen=True, slots=True)
 class WeeklySession:
     weekday: int  # Monday=0 ... Sunday=6

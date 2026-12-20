@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import csv
-from itertools import pairwise
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from itertools import pairwise
 from pathlib import Path
 from typing import TextIO
 
