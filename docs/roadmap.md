@@ -103,3 +103,18 @@ The repository now contains tested position sizing, portfolio exposure, drawdown
 - [x] Add regression tests for missing monthly and quarterly periods.
 - [ ] Define trading-calendar-aware continuity for daily series; daily macro indicators must not assume calendar days equal business days.
 - [ ] Enforce cross-indicator observation-period alignment or document approved mixed-frequency transformations before interpreting a combined regime.
+
+
+## Official macro series registry v1
+
+- [x] Add explicit US and euro-area candidate series metadata with provider-native identifiers.
+- [x] Preserve native units, frequencies, concept and observation semantics.
+- [x] Record official source references and series-specific caveats.
+- [x] Keep broad trade-weighted USD distinct from ICE DXY.
+- [x] Keep US CPI index levels distinct from the already-calculated euro-area HICP annual rate.
+- [x] Expose registry filters by region and provider through `GET /api/macro/series-registry`.
+- [ ] Independently verify every provider series key and metadata against current official provider catalogues.
+- [ ] Domain-review transformations, release calendars, vintage availability and cross-region comparability.
+- [ ] Approve per-series freshness, lookback and directional thresholds before enabling quantitative regime scoring from registry entries.
+
+**Registry status:** candidate/reference catalogue only. Presence in this registry does not mean a series is approved for quantitative scoring or that live ingestion is configured. Registry entries intentionally do not invent release timestamps, thresholds or cross-country equivalence.
