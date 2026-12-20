@@ -81,3 +81,17 @@ The repository now contains tested position sizing, portfolio exposure, drawdown
 - [x] Expose the checks through a dedicated API endpoint.
 - [ ] Add domain-reviewed series registry with approved units, frequencies, freshness thresholds and transformations.
 - [ ] Validate cross-region comparability and release-time provenance before quantitative regime scoring.
+
+
+## Quantitative macro regime engine v1
+
+- [x] Add an explicit per-series contract for unit, frequency, freshness, direction normalization, threshold and lookback.
+- [x] Calculate Growth and Inflation states from point-in-time observations only.
+- [x] Require all declared series to pass the existing dataset quality gate before scoring.
+- [x] Block truncated datasets, future vintages, insufficient history and source conflicts.
+- [x] Keep Growth/Inflation classification separate from Risk-On/Risk-Off and from trade execution.
+- [x] Expose the quantitative classifier through `POST /api/macro/regime/quantitative`.
+- [ ] Add a domain-reviewed US/euro-area series registry with approved transformations (YoY, QoQ, diffusion indexes), release timestamps and comparability rules.
+- [ ] Validate indicator thresholds and lookback windows through walk-forward research before any investment use.
+
+**Important limitation:** v1 compares explicitly configured raw series values. It does not automatically calculate YoY/QoQ transformations, seasonal adjustments, z-scores or cross-country standardized factors. A mathematically valid result is not automatically an economically valid signal.
