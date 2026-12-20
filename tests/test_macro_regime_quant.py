@@ -78,10 +78,17 @@ def test_quantitative_engine_classifies_goldilocks():
     assert result.inflation_state == "falling"
 
 
-def test_quantitative_engine_classifies_stagflation_risk():
+def test_quantitative_engine_classifies_reflation():
     rows = ready_rows(inflation=("2026-10", "100", "2026-11", "103"))
     result = classify_quantitative_macro_regime(make_dataset(rows), request())
     assert result.regime == "REFLATION"
+
+
+def test_quantitative_engine_classifies_stagflation_risk():
+    rows = ready_rows(growth=("2026-10", "100", "2026-11", "98"),
+                      inflation=("2026-10", "100", "2026-11", "103"))
+    result = classify_quantitative_macro_regime(make_dataset(rows), request())
+    assert result.regime == "STAGFLATION_RISK"
 
 
 def test_direction_can_be_inverted_for_unemployment_like_series():
