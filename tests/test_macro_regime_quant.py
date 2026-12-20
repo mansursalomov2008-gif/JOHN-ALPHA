@@ -226,8 +226,8 @@ def test_missing_quarter_inside_lookback_blocks_indicator():
         inflation_indicators=[spec("INFLATION", "higher_is_stronger")],
     )
     rows = [
-        obs("GROWTH", "2026-Q2", "100"),
-        obs("GROWTH", "2026-Q4", "102"),
+        obs("GROWTH", "2026-Q1", "100"),
+        obs("GROWTH", "2026-Q3", "102"),
         obs("INFLATION", "2026-10", "100"),
         obs("INFLATION", "2026-11", "98"),
     ]
