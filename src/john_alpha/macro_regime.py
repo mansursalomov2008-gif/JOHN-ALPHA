@@ -30,7 +30,7 @@ class MacroRegimeRequest(BaseModel):
         from datetime import datetime
 
         try:
-            parsed = datetime.fromisoformat(self.as_of_utc.replace("Z", "+00:00"))
+            parsed = datetime.fromisoformat(self.as_of_utc)
         except ValueError as exc:
             raise ValueError("as_of_utc must be an ISO-8601 timestamp") from exc
         if parsed.tzinfo is None:
