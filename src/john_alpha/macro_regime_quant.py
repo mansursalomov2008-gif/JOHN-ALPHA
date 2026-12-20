@@ -76,6 +76,17 @@ class MacroQuantRegimeResult(BaseModel):
     caveats: list[str]
 
 
+def _period_ordinal(period: str, frequency: Frequency) -> int:
+    """Return a sortable calendar ordinal for strict lookback continuity checks."""
+    if frequency == "monthly":
+        year, month = (int(part) for part in period.split("-"))
+        return year * 12 + month
+    if frequency == "quarterly":
+        year, quarter = period.split("-Q")
+        return int(year) * 4 + int(quarter)
+    return datetime.fromisoformat(period).date().toordinal()
+
+
 def _calculate_indicator(
     dataset: PointInTimeMacroDataset,
     spec: MacroIndicatorSpec,
@@ -117,6 +128,22 @@ def _calculate_indicator(
 
     latest_period = periods[-1]
     comparison_period = periods[-1 - required_index]
+    if spec.frequency != "daily":
+        latest_ordinal = _period_ordinal(latest_period, spec.frequency)
+        comparison_ordinal = _period_ordinal(comparison_period, spec.frequency)
+        if latest_ordinal - comparison_ordinal != required_index:
+            return MacroIndicatorResult(
+                series_id=series_id,
+                state="insufficient_data",
+                latest_period=latest_period,
+                comparison_period=comparison_period,
+                source_names=sorted(sources),
+                explanation_ru=(
+                    "В истории есть пропущенные календарные периоды между "
+                    "последним и сравнительным наблюдениями; lookback не является "
+                    "непрерывным, поэтому изменение не рассчитывается."
+                ),
+            )
     latest_value = next(iter(by_period[latest_period]))
     comparison_value = next(iter(by_period[comparison_period]))
     change = latest_value - comparison_value
