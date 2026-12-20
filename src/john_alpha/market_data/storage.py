@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
+import psycopg
 from pydantic import BaseModel, ConfigDict
 
 
@@ -44,10 +45,6 @@ class PostgresMacroRepository:
     def _connect(self) -> Any:
         if not self.database_url:
             raise StorageNotConfigured("DATABASE_URL is not configured")
-        try:
-            import psycopg
-        except ImportError as exc:
-            raise RuntimeError("Install the project database extra to use PostgreSQL") from exc
         return psycopg.connect(self.database_url)
 
     def initialize(self) -> None:
@@ -148,5 +145,5 @@ class PostgresMacroRepository:
                 cur.execute("SELECT 1")
                 cur.fetchone()
             return {"state": "connected", "detail": "PostgreSQL connection verified"}
-        except Exception as exc:
+        except psycopg.Error as exc:
             return {"state": "degraded", "detail": f"Database connection failed: {type(exc).__name__}"}
