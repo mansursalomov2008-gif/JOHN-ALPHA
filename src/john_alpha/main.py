@@ -204,9 +204,9 @@ async def get_macro_history(
     tags=["Макроисследования"],
 )
 async def get_point_in_time_macro_dataset(
-    as_of: datetime = Query(..., description="Момент среза в ISO 8601 с часовым поясом"),
-    series_ids: list[str] = Query(..., min_length=1, max_length=50),
-    limit: int = Query(default=5000, ge=1, le=5000),
+    as_of: Annotated[datetime, Query(description="Момент среза в ISO 8601 с часовым поясом")],
+    series_ids: Annotated[list[str], Query(min_length=1, max_length=50)],
+    limit: Annotated[int, Query(ge=1, le=5000)] = 5000,
 ) -> PointInTimeMacroDataset:
     """Build a point-in-time macro snapshot; later revisions are excluded."""
     database_url = os.getenv("DATABASE_URL", "").strip()
@@ -259,8 +259,8 @@ async def macro_history_quality(request: MacroCoverageRequest) -> MacroCoverageR
 )
 async def ingest_fred_macro_vintages(
     series_key: str,
-    observation_start: date = Query(...),
-    observation_end: date = Query(...),
+    observation_start: Annotated[date, Query()],
+    observation_end: Annotated[date, Query()],
 ) -> MacroObservationIngestResult:
     """Fetch FRED/ALFRED new and revised observations and persist dated vintages."""
     database_url = os.getenv("DATABASE_URL", "").strip()
@@ -364,9 +364,9 @@ async def macro_research(request: MacroResearchRequest) -> MacroResearchReport:
 )
 async def macro_dataset_quality(
     request: MacroDatasetQualityRequest,
-    as_of: datetime = Query(...),
-    series_ids: list[str] = Query(..., min_length=1, max_length=50),
-    limit: int = Query(5000, ge=1, le=5000),
+    as_of: Annotated[datetime, Query()],
+    series_ids: Annotated[list[str], Query(min_length=1, max_length=50)],
+    limit: Annotated[int, Query(ge=1, le=5000)] = 5000,
 ) -> MacroDatasetQualityReport:
     """Validate requested macro series against an explicitly supplied PIT snapshot."""
     database_url = os.getenv("DATABASE_URL", "")
