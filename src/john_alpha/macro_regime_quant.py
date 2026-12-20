@@ -221,8 +221,8 @@ def classify_quantitative_macro_regime(
     if "insufficient_data" in (growth_state, inflation_state):
         status = "insufficient_data"
         regime = "INSUFFICIENT_DATA"
-        growth_output = None if growth_state == "insufficient_data" else growth_state
-        inflation_output = None if inflation_state == "insufficient_data" else inflation_state
+        growth_output = growth_state if growth_state in {"accelerating", "stable", "slowing"} else None
+        inflation_output = inflation_state if inflation_state in {"rising", "stable", "falling"} else None
     elif "mixed" in (growth_state, inflation_state):
         status = "ready"
         regime = "MIXED"
