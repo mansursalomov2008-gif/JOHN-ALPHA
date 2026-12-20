@@ -97,9 +97,9 @@ def _calculate_indicator(
     if any(len(values) != 1 for values in by_period.values()):
         return MacroIndicatorResult(
             series_id=series_id,
-            state="mixed",
+            state="insufficient_data",
             source_names=sorted(sources),
-            explanation_ru="Источники расходятся по одному или нескольким историческим периодам.",
+            explanation_ru="Источники расходятся по одному или нескольким историческим периодам; серия исключена из расчёта.",
         )
 
     periods = sorted(by_period)
